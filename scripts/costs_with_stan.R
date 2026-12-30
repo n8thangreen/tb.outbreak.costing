@@ -20,7 +20,7 @@ devtools::load_all(here(), quiet = TRUE)
 
 # Load default modular parameter CSVs (costs.csv, salaries.csv, operational_params.csv).
 # To run with updated drop-in cost/salary CSVs, pass costs_file = "..." and/or salaries_file = "...".
-load_parameters(pkg_env)
+params <- load_parameters()
 pathway_probs_df <- load_pathway_probs()
 
 fit_stan <- readRDS(here("output_data", "stan_fit.rds"))
@@ -59,6 +59,7 @@ ppv_cost_sim <- simulate_posterior_predictive(
   setting_labels = all_setting_labels,
   cost_setting_idx = cost_setting_idx,
   pathway_probs = pathway_probs_df,
+  params = params,
   seed = 2026L
 )
 
@@ -152,8 +153,8 @@ pp_cost_per_inc <- matrix(NA_real_, nrow = n_samples, ncol = n_settings)
 for (s in seq_len(n_settings)) {
   pw <- pathway_draws[[s]]
 
-  cost_per_inc[, s] <- vtotal_year_cost(
-    inc_sample = rep(1, n_samples),
+  cost_per_inc[, s] <- total_year_cost(
+    inc_sample = 1,
     id_per_inc = srate_id_mat[, s],
     screen_per_inc = pred_n_screen_mat[, s],
     ltbi_per_inc = pred_n_ltbi_mat[, s],
@@ -161,7 +162,8 @@ for (s in seq_len(n_settings)) {
     p_second_visit_given_phone = pw$p_second_visit_given_phone,
     p_screen_incid_val = pw$p_screen_incid,
     p_onsite_screen = pw$p_onsite_screen,
-    p_extended_screen = pw$p_extended_screen
+    p_extended_screen = pw$p_extended_screen,
+    params = params
   )
   cost_total[, s] <- srate_inc_mat[, s] * cost_per_inc[, s]
 

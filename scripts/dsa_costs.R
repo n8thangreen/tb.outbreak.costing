@@ -15,7 +15,7 @@ library(posterior)
 library(here)
 
 devtools::load_all(here(), quiet = TRUE)
-load_parameters(pkg_env)
+base_params <- load_parameters()
 pathway_probs_df <- load_pathway_probs()
 
 fit_stan <- readRDS(here("output_data", "stan_fit.rds"))
@@ -127,7 +127,7 @@ op_dsa_spec <- data.frame(
 
 op_dsa_spec$base <- vapply(
   op_dsa_spec$parameter,
-  function(nm) get(nm, envir = pkg_env),
+  function(nm) base_params[[nm]],
   numeric(1)
 )
 op_dsa_spec$low <- ifelse(
@@ -146,9 +146,9 @@ op_dsa_spec$high <- ifelse(
 # =================================================================
 
 eval_setting_cost <- function(s_idx, pw_vals, override_name = NULL, override_val = NULL) {
+  p <- base_params
   if (!is.null(override_name)) {
-    assign(override_name, override_val, envir = .GlobalEnv)
-    on.exit(rm(list = override_name, envir = .GlobalEnv), add = TRUE)
+    p[[override_name]] <- override_val
   }
 
   # Enforce valid ordering p_second_visit_given_phone <= p_onsite_ra
@@ -164,7 +164,8 @@ eval_setting_cost <- function(s_idx, pw_vals, override_name = NULL, override_val
     p_second_visit_given_phone = ra_2nd,
     p_screen_incid_val = pw_vals[["p_screen_incid"]],
     p_onsite_screen = pw_vals[["p_onsite_screen"]],
-    p_extended_screen = pw_vals[["p_extended_screen"]]
+    p_extended_screen = pw_vals[["p_extended_screen"]],
+    params = p
   )
 }
 

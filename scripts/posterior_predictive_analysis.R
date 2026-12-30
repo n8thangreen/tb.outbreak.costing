@@ -27,7 +27,7 @@ library(here)
 devtools::load_all(here(), quiet = TRUE)
 
 # Load modular costing parameters & elicited pathway probabilities
-load_parameters(pkg_env)
+params <- load_parameters()
 pathway_probs_df <- load_pathway_probs()
 
 fit_stan <- readRDS(here("output_data", "stan_fit.rds"))
@@ -53,6 +53,7 @@ ppv_res <- simulate_posterior_predictive(
   setting_labels = setting_labels,
   cost_setting_idx = cost_setting_idx,
   pathway_probs = pathway_probs_df,
+  params = params,
   seed = 2026L
 )
 
