@@ -1,124 +1,201 @@
-##TODO: read in parameter table and loop over 
-##      use mean posterior rather than whole sample
-
-
-# deterministic sensitivity analysis
-# dsa_costs.R
-# calculate total cost using mean BUGS output
-# for probabilities and counts
-
+# =================================================================
+# Deterministic Sensitivity Analysis (DSA) & Tornado Plots (Stan)
+# Programmatically varies parameters around baseline values from
+# inst/extdata/{costs,salaries,operational_params}.csv
+# =================================================================
 
 library(dplyr)
-library(purrr)
 library(ggplot2)
-library(reshape2)
+library(patchwork)
+library(cmdstanr)
+library(posterior)
+library(here)
 
+devtools::load_all(here(), quiet = TRUE)
+load_parameters(pkg_env)
 
-# load parameter values
-source(here::here("scripts/model_data.R"))
-load(here::here("input_data/BUGS_output.RData"))
+fit_stan <- readRDS(here("output_data", "stan_fit.rds"))
+stan_meta <- readRDS(here("output_data", "stan_data.rds"))
+stan_data <- stan_meta$stan_data
 
-dat <-
-  read.csv(
-    here::here("input_data/cleaned_data.csv"), check.names = FALSE)
+setting_labels <- c(
+  "Commercial",
+  "Education",
+  "Factory/workplace",
+  "Hospital/clinic/care centre",
+  "Other"
+)
 
-dsa_inputs <-
-  read.csv(
-    here::here("input_data/dsa_inputs.csv"), check.names = FALSE)
+# =================================================================
+# 1. Posterior Mean Epidemiological Inputs per Setting
+# =================================================================
 
-# output list by setting
-num_settings <- 5
-n_dsa <- nrow(dsa_inputs)
-mcmc_dat <- res_bugs$BUGSoutput$sims.list
-n_samples <- 2# res_bugs$BUGSoutput$n.sims
-names_setting <- levels(as.factor(dat$setting))
+Y_rep_mat <- as.matrix(fit_stan$draws("Y_rep", format = "draws_matrix"))
+SCR_rep_mat <- as.matrix(fit_stan$draws("SCR_rep", format = "draws_matrix"))
+LTBI_rep_mat <- as.matrix(fit_stan$draws("LTBI_rep", format = "draws_matrix"))
+srate_inc_mat <- as.matrix(fit_stan$draws("srate_inc", format = "draws_matrix"))
 
-out_total <- vector(mode = "list",
-                    length = n_dsa)
-out_per_inc <- vector(mode = "list",
-                      length = n_dsa)
-cost_per_ltbi <- vector(mode = "list",
-                        length = n_dsa)
+n_settings <- stan_data$J
+mean_inc <- colMeans(srate_inc_mat)
+mean_id <- numeric(n_settings)
+mean_screen <- numeric(n_settings)
+mean_ltbi <- numeric(n_settings)
 
-for (j in seq_len(n_dsa)) {
-  
-  # set deterministic parameter values
-  list2env(as.list(dsa_inputs[j, ]), envir = globalenv())
-  out_total[[j]] <- vector(mode = "list",
-                           length = num_settings)
-  out_per_inc[[j]] <- vector(mode = "list",
-                             length = num_settings)
-  cost_per_ltbi[[j]] <- vector(mode = "list",
-                               length = num_settings)
-  
-  for (s in seq_len(num_settings)) {
-    for (i in 1:n_samples) {
-      
-      ## year totals
-      out_total[[j]][[s]][i] <-
-        total_year_cost(
-          inc_sample = mcmc_dat$srate_inc[i,s],
-          id_per_inc = mcmc_dat$srate_id[i,s],
-          screen_per_inc = mcmc_dat$pred_n_screen[i,s],
-          ltbi_per_inc = mcmc_dat$pred_n_ltbi[i,s])
-      
-      ## per incident
-      out_per_inc[[j]][[s]][i] <-
-        total_year_cost(
-          inc_sample = 1,
-          id_per_inc = mcmc_dat$srate_id[i,s],
-          screen_per_inc = mcmc_dat$pred_n_screen[i,s],
-          ltbi_per_inc = mcmc_dat$pred_n_ltbi[i,s])
-      
-      cost_per_ltbi[[j]][[s]][i] <-
-        out_per_inc[[j]][[s]][i]/mcmc_dat$pred_n_ltbi[i,s]
-    }
+for (j in seq_len(n_settings)) {
+  cols_j <- which(stan_data$S == j)
+  mean_id[j] <- mean(rowMeans(Y_rep_mat[, cols_j, drop = FALSE]))
+  mean_screen[j] <- mean(rowMeans(SCR_rep_mat[, cols_j, drop = FALSE]))
+  mean_ltbi[j] <- mean(rowMeans(LTBI_rep_mat[, cols_j, drop = FALSE]))
+}
+
+# =================================================================
+# 2. Define One-Way DSA Parameter Bounds (+/- 20% around baseline)
+# =================================================================
+
+dsa_spec <- data.frame(
+  parameter = c(
+    "t_admin_id",
+    "t_admin_appt",
+    "t_admin_post",
+    "t_siteRA",
+    "t_phone_preRA",
+    "max_screen",
+    "d_site",
+    "c_phleb",
+    "c_blood",
+    "c_apptnurse",
+    "c_fup_appt",
+    "p_site_screen"
+  ),
+  label = c(
+    "Admin time / identified (h)",
+    "Admin time / appointment (h)",
+    "Admin time post-screen (h)",
+    "Site RA duration (h)",
+    "Pre-RA phone time (h)",
+    "Max screened / day",
+    "Distance to site (miles)",
+    "Phlebotomy cost / day",
+    "IGRA blood test cost",
+    "Nurse appointment cost",
+    "Follow-up appointment cost",
+    "Prop. on-site screening"
+  ),
+  stringsAsFactors = FALSE
+)
+
+dsa_spec$base <- vapply(
+  dsa_spec$parameter,
+  function(nm) get(nm, envir = pkg_env),
+  numeric(1)
+)
+dsa_spec$low <- pmax(0.01, dsa_spec$base * 0.8)
+dsa_spec$high <- ifelse(
+  dsa_spec$parameter == "p_site_screen",
+  pmin(1.0, dsa_spec$base * 1.1),
+  dsa_spec$base * 1.2
+)
+
+# Helper to compute annual cost across all settings with one parameter overridden
+eval_setting_costs <- function(override_name = NULL, override_val = NULL) {
+  if (!is.null(override_name)) {
+    assign(override_name, override_val, envir = .GlobalEnv)
+    on.exit(rm(list = override_name, envir = .GlobalEnv), add = TRUE)
   }
-  names(out_total[[j]]) <- names_setting
-  names(out_per_inc[[j]]) <- names_setting
-  names(cost_per_ltbi[[j]]) <- names_setting
+
+  vapply(
+    seq_len(n_settings),
+    function(s) {
+      total_year_cost(
+        inc_sample = mean_inc[s],
+        id_per_inc = mean_id[s],
+        screen_per_inc = mean_screen[s],
+        ltbi_per_inc = mean_ltbi[s]
+      )
+    },
+    numeric(1)
+  )
 }
 
+baseline_costs <- eval_setting_costs()
 
-saveRDS(out_total, file = here::here("input_data", "cost_BUGS_setting_dsa.Rds"))
-saveRDS(out_per_inc, file = here::here("input_data", "cost_BUGS_setting_per_inc_dsa.Rds"))
+# =================================================================
+# 3. Run One-Way DSA
+# =================================================================
 
+dsa_rows <- list()
 
-##########
-# output #
-##########
+for (i in seq_len(nrow(dsa_spec))) {
+  p_nm <- dsa_spec$parameter[i]
+  c_low <- eval_setting_costs(p_nm, dsa_spec$low[i])
+  c_high <- eval_setting_costs(p_nm, dsa_spec$high[i])
 
-xx <- list()
-for (i in seq_along(out_total)) {
-  xx[[i]] <- map_dbl(out_total[[i]], mean)
-}
-dsa_output <- cbind(dsa_inputs, do.call(rbind, xx))
-
-# clean setting names
-names(dsa_output) <- gsub("/|\\s", ".", names(dsa_output))
-ggtorn <- list()
-
-for (i in gsub("/|\\s", ".", names_setting)) {
-  torn_formula <-
-    paste0(i, " ~ t_admin_id + t_admin_appt + t_admin_post + t_siteRA + t_phone_preRA + max_screen + d_site + c_phleb + c_blood")
-  s_analysis <-
-    model.frame(formula = as.formula(torn_formula),
-                data = dsa_output) %>% 
-    ceplot::s_analysis_to_tornado_plot_data(baseline_input = c(0.25,0.33,0.25,2,0.25,100,20,220,36))
-  
-  ggtorn[[i]] <-
-    ceplot::ggplot_tornado(s_analysis, baseline_output = dsa_output[[i]][1]) +
-    ggtitle(i) +
-    ylim(75000, NA)
+  for (s in seq_len(n_settings)) {
+    dsa_rows[[length(dsa_rows) + 1]] <- data.frame(
+      setting = setting_labels[s],
+      parameter = p_nm,
+      label = dsa_spec$label[i],
+      base_cost = baseline_costs[s],
+      low_cost = c_low[s],
+      high_cost = c_high[s],
+      swing = abs(c_high[s] - c_low[s]),
+      stringsAsFactors = FALSE
+    )
+  }
 }
 
-library(gridExtra)
-library(grid)
+dsa_df <- bind_rows(dsa_rows)
+write.csv(dsa_df, file = here("output_data", "dsa_cost_summary.csv"), row.names = FALSE)
 
-# do.call("grid.arrange", c(ggtorn, ncol=3))
-torn_grid <- do.call("grid_arrange_shared_legend", c(ggtorn, ncol = 3, nrow = 2))
+# =================================================================
+# 4. Build Tornado Plots by Setting
+# =================================================================
 
-ggsave(torn_grid, filename = "plots/tornado_plots.png", dpi = 640,
-       width = 50, height = 40, units = "cm")
+tornado_plots <- lapply(setting_labels, function(st) {
+  sub_df <- dsa_df |>
+    filter(setting == st) |>
+    arrange(swing) |>
+    mutate(label = factor(label, levels = label))
 
-  
+  base_val <- sub_df$base_cost[1]
+
+  plot_long <- bind_rows(
+    transmute(sub_df, label, Bound = "Low (-20%)", xmin = pmin(base_val, low_cost), xmax = pmax(base_val, low_cost)),
+    transmute(sub_df, label, Bound = "High (+20%)", xmin = pmin(base_val, high_cost), xmax = pmax(base_val, high_cost))
+  )
+
+  ggplot(plot_long, aes(y = label, fill = Bound)) +
+    geom_rect(
+      aes(
+        xmin = xmin,
+        xmax = xmax,
+        ymin = as.numeric(label) - 0.35,
+        ymax = as.numeric(label) + 0.35
+      ),
+      alpha = 0.85
+    ) +
+    geom_vline(xintercept = base_val, linetype = "dashed", colour = "black") +
+    scale_fill_manual(values = c("Low (-20%)" = "#4E79A7", "High (+20%)" = "#E15759")) +
+    labs(
+      title = st,
+      x = "Expected Annual Total Cost (GBP)",
+      y = NULL,
+      fill = "Parameter Variation"
+    ) +
+    theme_bw(base_size = 11) +
+    theme(panel.grid.minor = element_blank())
+})
+
+torn_grid <- wrap_plots(tornado_plots, ncol = 3, nrow = 2) +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+
+ggsave(
+  here("plots", "tornado_plots.png"),
+  plot = torn_grid,
+  width = 18,
+  height = 10,
+  dpi = 300
+)
+
+cat("DSA summary table and tornado plots completed.\n")

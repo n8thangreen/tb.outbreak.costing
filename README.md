@@ -1,97 +1,131 @@
-## Bayesian TB incident contact investigation costing
+## Bayesian TB Incident Contact Investigation Costing
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
-This repo contains the R code to calculate TB outbreak costing using data from incidents in Birmingham, UK.
+This repository contains the R package and analysis scripts for a Bayesian health-economic costing study of tuberculosis (TB) outbreak/incident contact investigations using data from the **Birmingham and Solihull TB Service** (2013–2020, 180 incidents across 5 settings).
 
-### Quick start
-
-- Clone the repository:
+### Quick Start
 
 ```bash
 git clone https://github.com/n8thangreen/tb.outbreak.costing.git
 ```
 
-- Install dependencies and package:
-
-  In R:
+In R:
 
 ```r
-# Install development package tools and dependencies
-install.packages(c("devtools", "dplyr", "purrr", "ggplot2", "reshape2", "here", "gridExtra", "tidybayes"))
+# Install core package dependencies
+install.packages(c("devtools", "dplyr", "purrr", "ggplot2", "tidyr", "here",
+                   "gridExtra", "tidybayes", "patchwork", "bayesplot",
+                   "posterior", "scales", "knitr", "kableExtra", "BCEA", "RColorBrewer"))
+
+# CmdStanR is required for fitting the Bayesian OLRE model
+# install.packages("cmdstanr", repos = c("https://stan-dev.r-universe.dev", getOption("repos")))
 
 # Load package for development
 devtools::load_all(".")
 
-# Or install package locally
-devtools::install()
+# Run package unit tests
+devtools::test()
 ```
 
+---
+
 ### Overview
+
 #### Background
-Tuberculosis remains an important public health challenge in England, despite 7 years of declining cases.
-In 2018 there were 4,655 TB cases in England (8.3 per 100,000 population).
+Tuberculosis remains an important public health challenge in England. While most contact tracing involves small-scale household and social exposures, large-scale incident responses across commercial, educational, workplace, and healthcare settings require substantial public health resources.
 
-#### Contact tracing
-Contact tracing of individuals exposed to infectious active TB cases is an important component of TB control, highlighted in the Public Health England / National Health Service England Collaborative.
-The purpose of contact tracing is to identify recently-infected individuals as rapidly as possible to reduce morbidity and mortality in those who have developed active TB disease and reduce transmissi[...]
-The majority of contact tracing is small-scale, typically involving a small number of household and social contacts.
-However, there are occasions when large-scale incident responses are required.
+#### Statistical & Costing Model
+- **Epidemiology (`inst/stan/olre_tb_intensities.stan`)**: A unified Bayesian crossed random-effects (Year + Setting) model with Observation-Level Random Effects (OLRE) fit via CmdStanR, jointly modeling:
+  1. Annual incident counts per year and setting (Poisson log-linear)
+  2. Contacts identified per incident (Poisson log-linear + OLRE)
+  3. Contacts screened conditional on identified (Binomial logit + OLRE)
+  4. Contacts testing LTBI-positive conditional on screened (Binomial logit + OLRE)
+- **Costing (`R/VBA_converted.R`, `R/config.R`)**: Computes per-incident and annual costs across clinic-invite screening, on-site screening (TB nurse vs. external phlebotomy above `phleb_thresh`), follow-up appointments, risk assessment meetings, and inform-and-advise responses.
 
-#### Cost analyses
-To ensure appropriate resource allocation it is necessary to assess the costs and effectiveness of public health interventions, and TB incident investigation has the potential to be particularly costl[...]
-There have been recent analyses of routine TB contact tracing in England, but analysis of incident responses is currently lacking.
-To address this important evidence gap, we analysed data from Birmingham and Solihull TB Service, whose geographic area has a three year average of 177 TB cases (15.1 per 100,000 population). 
+---
 
-### Related work
-#### Excel model
-Originally this model was implemented in Excel and VBA [here](https://github.com/n8thangreen/tb_incident_contact_tracing_costing) but, in order to further develop it, it was rewritten into R.
+### Modular Drop-In Cost & Parameter CSVs
 
-#### Shiny app
-A Shiny app running this model can be accessed [here](https://n8thangreen.shinyapps.io/incidentCostingShiny/).
-The GitHub repo for this is [here](https://github.com/n8thangreen/incidentCostingShiny).
+Parameters are separated into three focused CSV files under `inst/extdata/` so updated unit costs or NHS salaries can be dropped in without touching operational parameters or R code:
 
-### Folder structure
+| File | Contents |
+|---|---|
+| `inst/extdata/costs.csv` | Unit costs (IGRA blood test, nurse appointment, follow-up, phlebotomy, travel, TST, treatment) with `unit`, `year`, and `source` |
+| `inst/extdata/salaries.csv` | Annual staff salaries (`*_outside_yr`) and employer pension/NI on-cost rates; hourly rates (`*_outside_hr`) are derived automatically from `d_actual_hrs` |
+| `inst/extdata/operational_params.csv` | Working hours, staff activity durations, travel distance, daily screening capacity, and pathway probabilities |
 
-Folder | Purpose
----|---
-[`R`](R/) | Package source R functions and configuration
-[`inst/extdata`](inst/extdata/) | Central parameter configuration CSV files
-[`scripts`](scripts/) | Analysis, plotting, and costing scripts
-[`BUGS`](BUGS/) | BUGS model code and fitting scripts
-[`input_data`](input_data/) | Processed input datasets, parameter values, and BUGS output files
-[`output_data`](output_data/) | Model output and simulation results data
-[`plots`](plots/) | Generated figures and visualization outputs
+To inspect all active parameters or load updated drop-in CSVs:
 
-### Files and scripts of interest
-- `R/config.R`: Package configuration and parameter loading logic (`load_parameters()` / `load_parameter()`).
-- `scripts/model_data.R`: Loads parameters and computes derived cost variables for analysis, outputting `param_vals.csv` for reference.
-- `scripts/costs_with_BUGS.R`: Runs probabilistic sensitivity analysis and total costing using BUGS output.
-- `scripts/posterior_predictive_analysis.R`: Runs posterior predictive simulations and compares expected-value and posterior predictive approaches.
-- `inst/extdata/parameters.csv`: Central parameter table used by `load_parameters()`.
-- `input_data/`: Cleaned and processed input datasets and BUGS output files.
+```r
+# View all current parameters with units and source years
+get_parameters_table()
 
-### Reproducing results
-- Most analyses are driven from the `scripts/` directory and the `BUGS/` folder. To reproduce the posterior predictive analysis:
+# Load custom drop-in unit costs / NHS salaries for a new price year
+load_parameters(
+  envir = pkg_env,
+  costs_file = "path/to/costs_2026.csv",
+  salaries_file = "path/to/salaries_2026.csv"
+)
+```
 
-  1. Ensure required R packages are installed.
-  2. Generate or place BUGS output at `input_data/BUGS_output.RData` (or run the BUGS model in `BUGS/`).
-  3. From the project root in R: `source("scripts/model_data.R")` and then run `scripts/costs_with_BUGS.R` or `scripts/posterior_predictive_analysis.R`.
+---
 
-### Data
-- `input_data/cleaned_data.csv`: Cleaned incident data used for model fitting and analysis.
-- `input_data/BUGS_output.RData`: BUGS model output (required for BUGS costing and posterior predictive analysis).
-- `inst/extdata/parameters.csv`: The master parameter table used by `R/config.R` and `scripts/model_data.R`.
+### Related Work
 
-### Usage notes
-- The package exports helper functions `load_parameters()` (and `load_parameter()`) to load default parameter values from `inst/extdata/parameters.csv` into a specified environment; `scripts/model[...]
-- Scripts often rely on global variables; running scripts via `source()` (as used in this project) will create those variables in the calling environment.
+- **Original Excel / VBA model**: Originally implemented in Excel and VBA in [`tb_incident_contact_tracing_costing`](https://github.com/n8thangreen/tb_incident_contact_tracing_costing) and rewritten into R here for Bayesian modeling and extensibility.
+- **Shiny app**: Interactive web app hosted at [incidentCostingShiny](https://n8thangreen.shinyapps.io/incidentCostingShiny/) (source: [`incidentCostingShiny`](https://github.com/n8thangreen/incidentCostingShiny)).
 
-### Contributing
-Contributions, issues and feature requests are welcome. Please open an issue describing the change or a pull request with proposed fixes and tests where appropriate.
+---
+
+### Folder Structure
+
+| Folder | Purpose |
+|---|---|
+| `R/` | Core R package costing functions, configuration loader, and plotting helpers |
+| `inst/extdata/` | Modular drop-in CSVs (`costs.csv`, `salaries.csv`, `operational_params.csv`) |
+| `inst/stan/` | Unified Stan OLRE model (`olre_tb_intensities.stan`) |
+| `scripts/` | Reproducible Stan fitting, PPC, table, forest plot, PSA costing, and DSA scripts |
+| `tests/` | `testthat` unit test suite |
+| `input_data/` | Local cleaned datasets (`.gitignore`d; generated by `scripts/clean_raw_data.R`) |
+| `output_data/` | Generated CSV/LaTeX summary tables and local `.rds` model outputs |
+| `plots/` | Generated publication and PPC figures |
+| `archive/` | Archived legacy Excel-era scripts and JAGS/BUGS model files |
+
+---
+
+### Reproducing the Stan Analysis Pipeline
+
+From the project root in R (with `input_data/cleaned_data.csv` present):
+
+1. **Fit the unified Stan OLRE model & generate PPC plots**:
+   ```bash
+   Rscript --vanilla scripts/stan_script_olre_tb_intensities.R
+   ```
+   Writes `output_data/stan_fit.rds`, `output_data/stan_data.rds`, and PPC figures in `plots/`.
+2. **Generate paper population tables (per-incident & annual) and PPC forest plot**:
+   ```bash
+   Rscript --vanilla scripts/paper_main_stan_tables.R
+   ```
+3. **Generate posterior forest plots (year × setting & 6-panel setting summary)**:
+   ```bash
+   Rscript --vanilla scripts/stan_forest_plots.R
+   ```
+4. **Run Stan PSA costing, posterior predictive costing, cost tables, histograms, and CE-plane**:
+   ```bash
+   Rscript --vanilla scripts/costs_with_stan.R
+   ```
+5. **Run one-way deterministic sensitivity analysis (DSA) & tornado plots**:
+   ```bash
+   Rscript --vanilla scripts/dsa_costs.R
+   ```
+
+---
 
 ### License
+
 This repository is licensed under the GNU General Public License v3.0 (GPL-3.0). See the [LICENSE](LICENSE) file for details.
 
 ### Contact
-For questions about the model or data, open an issue or contact the @n8thangreen on GitHub.
+
+For questions about the model or data, open an issue or contact `@n8thangreen` on GitHub.
