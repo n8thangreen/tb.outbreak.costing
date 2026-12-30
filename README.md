@@ -15,7 +15,7 @@ In R:
 ```r
 # Install core package dependencies
 install.packages(c("devtools", "dplyr", "purrr", "ggplot2", "tidyr", "here",
-                   "gridExtra", "tidybayes", "patchwork", "bayesplot",
+                   "gridExtra", "tidybayes", "ggdist", "patchwork", "bayesplot",
                    "posterior", "scales", "knitr", "kableExtra", "BCEA", "RColorBrewer"))
 
 # CmdStanR is required for fitting the Bayesian OLRE model
@@ -78,6 +78,19 @@ sample_pathway_probs("Other", n = 1000, seed = 42)
 
 # Point-value costing using a setting's elicited pathway means
 total_year_cost(1, 50, 40, 2, setting = "Commercial")
+
+# Out-of-sample posterior predictive simulation (single outbreak & compound annual)
+fit_stan <- readRDS("output_data/stan_fit.rds")
+stan_meta <- readRDS("output_data/stan_data.rds")
+ppv_res <- simulate_posterior_predictive(fit_stan, stan_data = stan_meta$stan_data, seed = 2026L)
+ppv_summary <- summarize_ppv(ppv_res)
+stan_forest_plot_comparison(
+  ppv_res$expected$cost_per_inc,
+  ppv_res$per_incident$cost,
+  title = "Single Future Outbreak Cost",
+  x_label = "Cost (GBP)",
+  point_stat = "both"
+)
 ```
 
 ---
@@ -122,7 +135,7 @@ From the project root in R (with `input_data/cleaned_data.csv` present):
    ```bash
    Rscript --vanilla scripts/stan_forest_plots.R
    ```
-4. **Run Stan PSA costing, posterior predictive costing, cost tables, histograms, and CE-plane**:
+4. **Run Stan PSA costing, compound posterior predictive costing, cost tables, histograms, and CE-plane**:
    ```bash
    Rscript --vanilla scripts/costs_with_stan.R
    ```
@@ -130,6 +143,11 @@ From the project root in R (with `input_data/cleaned_data.csv` present):
    ```bash
    Rscript --vanilla scripts/dsa_costs.R
    ```
+6. **Run out-of-sample posterior predictive (PPV) future outbreak analysis, tables, and plots**:
+   ```bash
+   Rscript --vanilla scripts/posterior_predictive_analysis.R
+   ```
+   Generates `output_data/ppv_stan_results.rds`, CSV/LaTeX tables (`ppv_per_incident_table`, `ppv_annual_table`, `ppv_exceedance_table`), and publication figures (`forest_plot_setting_predictive_comparison.png`, `ppv_cost_comparison_forest.png`, `ppv_per_incident_distributions.png`, `ppv_annual_distributions.png`, `ppv_cost_exceedance_curves.png`) across observed settings, service-wide pooled/total summaries, and hierarchical new-setting predictions.
 
 ---
 
