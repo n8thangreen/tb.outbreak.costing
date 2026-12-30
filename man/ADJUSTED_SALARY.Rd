@@ -4,12 +4,15 @@
 \alias{ADJUSTED_SALARY}
 \title{Adjusted hourly staff salary including employer on-costs}
 \usage{
-ADJUSTED_SALARY(c_jobtitle_hr, c_jobtitle_yr)
+ADJUSTED_SALARY(c_jobtitle_hr, c_jobtitle_yr, params = default_parameters())
 }
 \arguments{
 \item{c_jobtitle_hr}{Base hourly salary (GBP/hour).}
 
 \item{c_jobtitle_yr}{Base annual salary (GBP/year).}
+
+\item{params}{Named parameter list from \code{\link[=load_parameters]{load_parameters()}} (defaults to
+\code{\link[=default_parameters]{default_parameters()}}).}
 }
 \value{
 Numeric adjusted hourly salary (GBP/hour).

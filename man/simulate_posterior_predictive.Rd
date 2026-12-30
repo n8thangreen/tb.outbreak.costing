@@ -11,6 +11,7 @@ simulate_posterior_predictive(
     "Hospital/clinic/care centre", "Other"),
   cost_setting_idx = c(1L, 2L, 3L, 5L),
   pathway_probs = NULL,
+  params = default_parameters(),
   log_rate_cap = 10,
   seed = 2026L
 )
@@ -32,6 +33,9 @@ Service costing (default \code{c(1L, 2L, 3L, 5L)}, excluding
 \code{"Hospital/clinic/care centre"}).}
 
 \item{pathway_probs}{Optional data frame from \code{\link[=load_pathway_probs]{load_pathway_probs()}}.}
+
+\item{params}{Named parameter list from \code{\link[=load_parameters]{load_parameters()}} (defaults to
+\code{\link[=default_parameters]{default_parameters()}}).}
 
 \item{log_rate_cap}{Upper cap applied to log-Poisson rates before calling
 \code{stats::rpois()} (default \code{10.0}, matching \code{olre_tb_intensities.stan}).}

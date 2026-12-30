@@ -4,12 +4,15 @@
 \alias{CSITE_SCREEN_NURSE}
 \title{On-site screening component cost using TB nurses}
 \usage{
-CSITE_SCREEN_NURSE(n_id, n_screen)
+CSITE_SCREEN_NURSE(n_id, n_screen, params = default_parameters())
 }
 \arguments{
 \item{n_id}{Number of contacts identified.}
 
 \item{n_screen}{Number of contacts screened.}
+
+\item{params}{Named parameter list from \code{\link[=load_parameters]{load_parameters()}} (defaults to
+\code{\link[=default_parameters]{default_parameters()}}).}
 }
 \value{
 Numeric cost (GBP).
@@ -17,6 +20,5 @@ Numeric cost (GBP).
 \description{
 Computes staff, administration, IGRA test, and travel costs for on-site
 screening at or below the phlebotomy threshold. Note that the initial
-incident meeting cost (\code{c_inc_meet_BIRM}) is accounted for once in
-\code{\link[=PATH_SITE_BIRM]{PATH_SITE_BIRM()}}.
+incident meeting cost is accounted for once in \code{\link[=PATH_SITE_BIRM]{PATH_SITE_BIRM()}}.
 }

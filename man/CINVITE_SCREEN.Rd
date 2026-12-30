@@ -4,12 +4,15 @@
 \alias{CINVITE_SCREEN}
 \title{Clinic-invite screening component cost}
 \usage{
-CINVITE_SCREEN(n_id, n_screen)
+CINVITE_SCREEN(n_id, n_screen, params = default_parameters())
 }
 \arguments{
 \item{n_id}{Number of contacts identified.}
 
 \item{n_screen}{Number of contacts screened.}
+
+\item{params}{Named parameter list from \code{\link[=load_parameters]{load_parameters()}} (defaults to
+\code{\link[=default_parameters]{default_parameters()}}).}
 }
 \value{
 Numeric cost (GBP).

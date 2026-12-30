@@ -4,10 +4,13 @@
 \alias{PATH_INFORM}
 \title{Inform-and-advise pathway cost}
 \usage{
-PATH_INFORM(n_id)
+PATH_INFORM(n_id, params = default_parameters())
 }
 \arguments{
 \item{n_id}{Number of contacts identified.}
+
+\item{params}{Named parameter list from \code{\link[=load_parameters]{load_parameters()}} (defaults to
+\code{\link[=default_parameters]{default_parameters()}}).}
 }
 \value{
 Numeric cost (GBP).

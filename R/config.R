@@ -1,8 +1,7 @@
 # R/config.R
 
-#' Package environment to store costing parameters
-#' @export
-pkg_env <- new.env(parent = emptyenv())
+# Package-private cache for default parameters (lazy-loaded once on demand)
+.default_params_cache <- new.env(parent = emptyenv())
 
 # Internal helper to resolve default extdata file paths
 resolve_extdata_file <- function(filename, override = NULL) {
@@ -23,8 +22,8 @@ resolve_extdata_file <- function(filename, override = NULL) {
   path
 }
 
-# Internal helper to read a parameter CSV and evaluate values
-read_param_csv <- function(csv_path, eval_env, target_env) {
+# Internal helper to read a parameter CSV and evaluate expressions sequentially
+read_param_csv <- function(csv_path, eval_env) {
   params_df <- utils::read.csv(csv_path, stringsAsFactors = FALSE)
   if (!all(c("parameter", "value") %in% names(params_df))) {
     stop(
@@ -34,6 +33,7 @@ read_param_csv <- function(csv_path, eval_env, target_env) {
     )
   }
 
+  out <- list()
   for (i in seq_len(nrow(params_df))) {
     name <- trimws(params_df$parameter[i])
     val_str <- params_df$value[i]
@@ -48,21 +48,21 @@ read_param_csv <- function(csv_path, eval_env, target_env) {
     }
 
     assign(name, val, envir = eval_env)
-    assign(name, val, envir = target_env)
+    out[[name]] <- val
   }
 
-  params_df
+  out
 }
 
-#' Load costing, salary, and operational parameters from CSV files
+#' Load costing, salary, and operational parameters as a named list
 #'
-#' Loads parameters from three modular CSV files (`operational_params.csv`,
-#' `salaries.csv`, and `costs.csv`) so that updated unit costs or NHS salaries
-#' can be dropped in independently without editing operational constants or
-#' formulas. Hourly salary parameters (`*_outside_hr`) are automatically
-#' derived from annual salaries (`*_outside_yr / d_actual_hrs`).
+#' Reads parameters from three modular CSV files (`operational_params.csv`,
+#' `salaries.csv`, and `costs.csv`) so updated unit costs or NHS salaries can
+#' be dropped in independently without editing R code. Automatically derives
+#' hourly salary rates (`*_outside_hr = *_outside_yr / d_actual_hrs`) and
+#' default derived meeting/pathway values (`c_inc_meet_BIRM`,
+#' `c_meeting_review_BIRM`, `p_invite`, `odds_advise`).
 #'
-#' @param envir Environment to populate with parameters (defaults to [pkg_env]).
 #' @param costs_file Optional path to a drop-in unit costs CSV file
 #'   (default: `inst/extdata/costs.csv`).
 #' @param salaries_file Optional path to a drop-in salaries and on-costs CSV
@@ -70,10 +70,14 @@ read_param_csv <- function(csv_path, eval_env, target_env) {
 #' @param operational_file Optional path to a drop-in operational parameters
 #'   CSV file (default: `inst/extdata/operational_params.csv`).
 #'
-#' @return Character vector of loaded parameter names.
+#' @return A named list of costing, salary, and operational parameters.
 #' @export
+#'
+#' @examples
+#' params <- load_parameters()
+#' params$c_blood
+#' params$c_nurse_7_outside_hr
 load_parameters <- function(
-  envir = pkg_env,
   costs_file = NULL,
   salaries_file = NULL,
   operational_file = NULL
@@ -82,37 +86,55 @@ load_parameters <- function(
   sal_path <- resolve_extdata_file("salaries.csv", salaries_file)
   cost_path <- resolve_extdata_file("costs.csv", costs_file)
 
-  eval_parent <- parent.env(envir)
-  if (identical(eval_parent, emptyenv())) {
-    eval_parent <- baseenv()
-  }
-  eval_env <- new.env(parent = eval_parent)
+  eval_env <- new.env(parent = baseenv())
 
-  # Load operational params first so d_actual_hrs is available for hourly rates
-  op_df <- read_param_csv(op_path, eval_env, envir)
-  sal_df <- read_param_csv(sal_path, eval_env, envir)
-  cost_df <- read_param_csv(cost_path, eval_env, envir)
+  op_vals <- read_param_csv(op_path, eval_env)
+  sal_vals <- read_param_csv(sal_path, eval_env)
+  cost_vals <- read_param_csv(cost_path, eval_env)
 
-  # Automatically derive hourly salary rates from *_outside_yr / d_actual_hrs
-  yr_params <- grep("_outside_yr$", sal_df$parameter, value = TRUE)
-  hr_params <- character(length(yr_params))
-  d_hrs <- get("d_actual_hrs", envir = eval_env)
-
-  for (idx in seq_along(yr_params)) {
-    yr_nm <- yr_params[idx]
+  # Derive hourly salary rates from annual salaries / actual annual hours
+  yr_params <- grep("_outside_yr$", names(sal_vals), value = TRUE)
+  d_hrs <- op_vals$d_actual_hrs
+  hr_vals <- list()
+  for (yr_nm in yr_params) {
     hr_nm <- sub("_outside_yr$", "_outside_hr", yr_nm)
-    hr_val <- get(yr_nm, envir = eval_env) / d_hrs
-    assign(hr_nm, hr_val, envir = eval_env)
-    assign(hr_nm, hr_val, envir = envir)
-    hr_params[idx] <- hr_nm
+    hr_vals[[hr_nm]] <- sal_vals[[yr_nm]] / d_hrs
   }
 
-  c(op_df$parameter, sal_df$parameter, hr_params, cost_df$parameter)
+  params <- c(op_vals, sal_vals, hr_vals, cost_vals)
+
+  # Derived meeting and fallback pathway values
+  team_hr <- meeting_team_hr_cost(params)
+  params$c_inc_meet_BIRM <- params$t_inc_meet * team_hr
+  params$c_meeting_review_BIRM <- params$t_rev_meet * team_hr
+  params$p_invite <- 1 - params$p_site_screen
+  params$odds_advise <- (1 - params$p_screen_incid) / params$p_screen_incid
+
+  params
 }
 
 #' @rdname load_parameters
 #' @export
 load_parameter <- load_parameters
+
+#' Get default costing parameters list
+#'
+#' Returns the cached named list of default parameters loaded from the
+#' package's bundled CSV files (`operational_params.csv`, `salaries.csv`,
+#' `costs.csv`). Because R lists use copy-on-modify semantics, modifying a
+#' returned copy does not affect subsequent calls.
+#'
+#' @param refresh Logical; if `TRUE`, reloads the CSV files from disk instead
+#'   of using the cached list.
+#'
+#' @return A named list of default costing parameters.
+#' @export
+default_parameters <- function(refresh = FALSE) {
+  if (isTRUE(refresh) || !exists("params", envir = .default_params_cache, inherits = FALSE)) {
+    assign("params", load_parameters(), envir = .default_params_cache)
+  }
+  get("params", envir = .default_params_cache, inherits = FALSE)
+}
 
 #' Inspect all costing, salary, and operational parameters as a data frame
 #'
@@ -212,7 +234,6 @@ sample_single_setting_probs <- function(sub_df, n, rho = 0.90) {
   ab_os <- get_ab("p_onsite_screen")
   ab_ex <- get_ab("p_extended_screen")
 
-  # Draw correlated (p_onsite_ra, p_second_visit_given_phone) respecting p2 <= p1
   p_onsite_ra <- numeric(n)
   p_2nd <- numeric(n)
   need <- seq_len(n)
@@ -318,7 +339,6 @@ sample_pathway_probs <- function(
       idx_k <- which(comp_idx == k)
       if (length(idx_k) == 0) next
       sub_k <- pathway_probs[pathway_probs$setting == components[k], , drop = FALSE]
-      # Widen p_screen_incid concentration for "Other"
       sc_row <- sub_k$parameter == "p_screen_incid"
       sub_k$alpha[sc_row] <- sub_k$alpha[sc_row] * other_screen_dispersion
       sub_k$beta[sc_row] <- sub_k$beta[sc_row] * other_screen_dispersion
@@ -416,123 +436,4 @@ get_pathway_means <- function(
 
   sub_df <- pathway_probs[pathway_probs$setting == matched, , drop = FALSE]
   stats::setNames(sub_df$mean[match(param_order, sub_df$parameter)], param_order)
-}
-
-# Internal helper to fetch a parameter with .GlobalEnv override support
-get_param <- function(nm) {
-  if (exists(nm, envir = .GlobalEnv, inherits = FALSE)) {
-    get(nm, envir = .GlobalEnv, inherits = FALSE)
-  } else {
-    get(nm, envir = pkg_env)
-  }
-}
-
-# Helper function to get a parameter with global-env override
-get_override <- function(nm, default_val) {
-  if (exists(nm, envir = .GlobalEnv, inherits = FALSE)) {
-    get(nm, envir = .GlobalEnv, inherits = FALSE)
-  } else {
-    default_val
-  }
-}
-
-# Per-staff adjusted hourly cost for the incident / review meeting team
-meeting_team_hr_cost <- function() {
-  ADJUSTED_SALARY(c_TBphys_outside_hr, c_TBphys_outside_yr) +
-    ADJUSTED_SALARY(c_hpp_outside_hr, c_hpp_outside_yr) +
-    ADJUSTED_SALARY(c_nurse_lead_outside_hr, c_nurse_lead_outside_yr) +
-    2 * ADJUSTED_SALARY(c_nurse_6_outside_hr, c_nurse_6_outside_yr)
-}
-
-# Register active bindings at package load time so they remain live in installed
-# builds (top-level makeActiveBinding calls are frozen during R CMD INSTALL).
-register_parameter_bindings <- function(ns) {
-  param_names <- load_parameters(pkg_env)
-
-  for (name in param_names) {
-    if (exists(name, envir = ns, inherits = FALSE)) {
-      rm(list = name, envir = ns)
-    }
-    local({
-      nm <- name
-      makeActiveBinding(
-        nm,
-        function(v) {
-          if (!missing(v)) {
-            assign(nm, v, envir = pkg_env)
-          }
-          if (exists(nm, envir = .GlobalEnv, inherits = FALSE)) {
-            get(nm, envir = .GlobalEnv, inherits = FALSE)
-          } else {
-            get(nm, envir = pkg_env)
-          }
-        },
-        ns
-      )
-    })
-  }
-
-  derived_names <- c(
-    "c_inc_meet_BIRM",
-    "c_meeting_review_BIRM",
-    "p_invite",
-    "odds_advise"
-  )
-  for (dnm in derived_names) {
-    if (exists(dnm, envir = ns, inherits = FALSE)) {
-      rm(list = dnm, envir = ns)
-    }
-  }
-
-  makeActiveBinding(
-    "c_inc_meet_BIRM",
-    function(v) {
-      get_override("c_inc_meet_BIRM", t_inc_meet * meeting_team_hr_cost())
-    },
-    ns
-  )
-
-  makeActiveBinding(
-    "c_meeting_review_BIRM",
-    function(v) {
-      get_override("c_meeting_review_BIRM", t_rev_meet * meeting_team_hr_cost())
-    },
-    ns
-  )
-
-  makeActiveBinding(
-    "p_invite",
-    function(v) {
-      get_override("p_invite", 1 - p_site_screen)
-    },
-    ns
-  )
-
-  makeActiveBinding(
-    "odds_advise",
-    function(v) {
-      get_override("odds_advise", (1 - p_screen_incid) / p_screen_incid)
-    },
-    ns
-  )
-}
-
-# Declare package-level parameter names for R CMD check codetools
-utils::globalVariables(c(
-  "NI_min", "c_TBphys_outside_hr", "c_TBphys_outside_yr", "c_Tx",
-  "c_apptnurse", "c_blood", "c_drive", "c_fup_appt", "c_hpp_outside_hr",
-  "c_hpp_outside_yr", "c_inc_meet_BIRM", "c_meeting_review_BIRM",
-  "c_nurse_3_outside_hr", "c_nurse_3_outside_yr", "c_nurse_6_outside_hr",
-  "c_nurse_6_outside_yr", "c_nurse_7_outside_hr", "c_nurse_7_outside_yr",
-  "c_nurse_lead_outside_hr", "c_nurse_lead_outside_yr", "c_phleb",
-  "d_actual_hrs", "d_site", "max_screen", "odds_advise", "p_ext_round_share",
-  "p_extended_screen", "p_invite", "p_onsite_ra", "p_pensionNI",
-  "p_screen_incid", "p_second_visit_given_phone", "p_site_screen",
-  "t_admin_appt", "t_admin_id", "t_admin_post", "t_inc_meet", "t_inform",
-  "t_inform_pp", "t_phoneRA", "t_phone_preRA", "t_rev_meet", "t_siteRA",
-  "t_site_screen"
-))
-
-.onLoad <- function(libname, pkgname) {
-  register_parameter_bindings(asNamespace(pkgname))
 }

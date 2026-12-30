@@ -15,11 +15,12 @@ total_year_cost(
   p_onsite_screen = NULL,
   p_extended_screen = NULL,
   ext_round_share = NULL,
-  setting = NULL
+  setting = NULL,
+  params = default_parameters()
 )
 }
 \arguments{
-\item{inc_sample}{Number of incidents.}
+\item{inc_sample}{Number of incidents (scalar or vector).}
 
 \item{id_per_inc}{Number of contacts identified per incident.}
 
@@ -42,15 +43,19 @@ conducted on-site (\verb{P(Onsite Screen | Screen)}).}
 triggers extended clinic-invite screening (\verb{P(Extended Screen | Review)}).}
 
 \item{ext_round_share}{Optional share of incident contacts screened in
-Round 2 when extended screening occurs (defaults to \code{p_ext_round_share}).}
+Round 2 when extended screening occurs (defaults to
+\code{params$p_ext_round_share}).}
 
 \item{setting}{Optional setting name (\code{"Education"}, \code{"Commercial"},
 \code{"Factory/workplace"}, or \code{"Other"}). When supplied, any pathway
 probability argument left \code{NULL} automatically uses that setting's
 elicited mean from \code{\link[=get_pathway_means]{get_pathway_means()}}.}
+
+\item{params}{Named parameter list from \code{\link[=load_parameters]{load_parameters()}} (defaults to
+\code{\link[=default_parameters]{default_parameters()}}).}
 }
 \value{
-Numeric total cost (GBP).
+Numeric vector of total costs (GBP).
 }
 \description{
 Main overall costing function combining weighted clinic-invite vs. on-site
@@ -59,9 +64,9 @@ Extended Screening via clinic invite) and expected inform-and-advise costs
 across \code{inc_sample} screening incidents.
 }
 \details{
-Optional pathway probability arguments allow passing setting-specific
-elicited probabilities or Monte Carlo draws directly; when omitted, package
-defaults (with \code{.GlobalEnv} override support) are used.
+Natively vectorized across counts and pathway probability vectors for fast
+probabilistic sensitivity analysis and compound posterior predictive
+simulation.
 }
 \examples{
 total_year_cost(10, 10, 5, 1)

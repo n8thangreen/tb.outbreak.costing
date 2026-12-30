@@ -81,93 +81,6 @@ extract_olre_draws <- function(fit) {
   out
 }
 
-# Internal helper: fast pure-vectorized single-incident cost evaluator matching
-# total_year_cost(inc_sample = 1, ...) to floating-point precision across large
-# vectors of simulated compound-annual incidents.
-cost_incidents_vec <- function(
-  n_id,
-  n_screen,
-  n_latent,
-  p_onsite_ra,
-  p_second_visit_given_phone,
-  p_screen_incid_val,
-  p_onsite_screen,
-  p_extended_screen,
-  ext_round_share = get_param("p_ext_round_share"),
-  phleb_thresh = 25
-) {
-  if (any(n_id < n_screen)) {
-    stop("can't have more screened than identified", call. = FALSE)
-  }
-  if (any(n_screen < n_latent)) {
-    stop("can't have more ltbi than screened", call. = FALSE)
-  }
-  if (
-    any(p_onsite_ra < 0 | p_onsite_ra > 1) ||
-      any(p_second_visit_given_phone < 0 | p_second_visit_given_phone > 1)
-  ) {
-    stop("RA probabilities must lie in [0, 1]", call. = FALSE)
-  }
-  if (any(p_second_visit_given_phone > p_onsite_ra + 1e-12)) {
-    stop("p_second_visit_given_phone cannot exceed p_onsite_ra", call. = FALSE)
-  }
-  if (any(p_extended_screen < 0 | p_extended_screen > 1)) {
-    stop("p_extended_screen must lie in [0, 1]", call. = FALSE)
-  }
-  if (any(ext_round_share < 0 | ext_round_share > 1)) {
-    stop("ext_round_share must lie in [0, 1]", call. = FALSE)
-  }
-
-  p_phone_branch <- ifelse(
-    p_second_visit_given_phone >= 1,
-    0,
-    pmax(0, (1 - p_onsite_ra) / (1 - p_second_visit_given_phone))
-  )
-
-  ra_cost <- c_inc_meet_BIRM +
-    c_phoneRA_BIRM() +
-    p_phone_branch * c_phoneRA_full_BIRM() +
-    p_onsite_ra * c_siteRA_BIRM()
-
-  fup_cost <- CFUP(n_latent)
-
-  invite_cost <- ra_cost +
-    CINVITE_SCREEN(n_id, n_screen) +
-    fup_cost +
-    (1 + p_extended_screen) * c_meeting_review_BIRM
-
-  site_screen_vec <- function(id_v, scr_v) {
-    ifelse(
-      scr_v > phleb_thresh,
-      CSITE_SCREEN_PHLEB(id_v, scr_v),
-      CSITE_SCREEN_NURSE(id_v, scr_v)
-    )
-  }
-
-  cost_single <- site_screen_vec(n_id, n_screen) + c_meeting_review_BIRM
-
-  r1_share <- 1 - ext_round_share
-  cost_extended <- ifelse(
-    p_extended_screen > 0,
-    site_screen_vec(r1_share * n_id, r1_share * n_screen) +
-      CINVITE_SCREEN(ext_round_share * n_id, ext_round_share * n_screen) +
-      2 * c_meeting_review_BIRM,
-    cost_single
-  )
-
-  site_cost <- ra_cost +
-    (1 - p_extended_screen) * cost_single +
-    p_extended_screen * cost_extended +
-    fup_cost
-
-  screen_cost <- invite_cost * (1 - p_onsite_screen) +
-    site_cost * p_onsite_screen
-
-  odds_adv <- (1 - p_screen_incid_val) / p_screen_incid_val
-
-  screen_cost + odds_adv * PATH_INFORM(n_id)
-}
-
 # Internal helper: numerical expectation E[plogis(mu + sd * Z)], Z ~ N(0, 1),
 # via deterministic stratified normal quantiles.
 marginal_inv_logit <- function(mu, sd, n_nodes = 51L) {
@@ -202,6 +115,7 @@ simulate_compound_setting_year <- function(
   b_q_j,
   b_d_j,
   pw = NULL,
+  params = default_parameters(),
   log_rate_cap = 10.0
 ) {
   n_draws <- length(draws$mu)
@@ -248,15 +162,17 @@ simulate_compound_setting_year <- function(
     ltbi_ann[active_draws] <- agg_counts[, 3]
 
     if (!is.null(pw)) {
-      cost_k <- cost_incidents_vec(
-        n_id = y_k,
-        n_screen = scr_k,
-        n_latent = ltbi_k,
+      cost_k <- total_year_cost(
+        inc_sample = 1,
+        id_per_inc = y_k,
+        screen_per_inc = scr_k,
+        ltbi_per_inc = ltbi_k,
         p_onsite_ra = pw$p_onsite_ra[draw_idx],
         p_second_visit_given_phone = pw$p_second_visit_given_phone[draw_idx],
         p_screen_incid_val = pw$p_screen_incid[draw_idx],
         p_onsite_screen = pw$p_onsite_screen[draw_idx],
-        p_extended_screen = pw$p_extended_screen[draw_idx]
+        p_extended_screen = pw$p_extended_screen[draw_idx],
+        params = params
       )
       agg_cost <- rowsum(cost_k, group = draw_idx, reorder = FALSE)
       cost_ann[as.integer(rownames(agg_cost))] <- agg_cost[, 1]
@@ -304,6 +220,8 @@ simulate_compound_setting_year <- function(
 #'   Service costing (default `c(1L, 2L, 3L, 5L)`, excluding
 #'   `"Hospital/clinic/care centre"`).
 #' @param pathway_probs Optional data frame from [load_pathway_probs()].
+#' @param params Named parameter list from [load_parameters()] (defaults to
+#'   [default_parameters()]).
 #' @param log_rate_cap Upper cap applied to log-Poisson rates before calling
 #'   `stats::rpois()` (default `10.0`, matching `olre_tb_intensities.stan`).
 #' @param seed Optional integer random seed for reproducible simulation.
@@ -330,6 +248,7 @@ simulate_posterior_predictive <- function(
   ),
   cost_setting_idx = c(1L, 2L, 3L, 5L),
   pathway_probs = NULL,
+  params = default_parameters(),
   log_rate_cap = 10.0,
   seed = 2026L
 ) {
@@ -447,28 +366,32 @@ simulate_posterior_predictive <- function(
   for (k in seq_len(n_cost_settings)) {
     j <- cost_setting_idx[k]
     pw <- pathway_draws[[k]]
-    cost_inc[, k] <- cost_incidents_vec(
-      n_id = y_inc[, j],
-      n_screen = scr_inc[, j],
-      n_latent = ltbi_inc[, j],
+    cost_inc[, k] <- total_year_cost(
+      inc_sample = 1,
+      id_per_inc = y_inc[, j],
+      screen_per_inc = scr_inc[, j],
+      ltbi_per_inc = ltbi_inc[, j],
       p_onsite_ra = pw$p_onsite_ra,
       p_second_visit_given_phone = pw$p_second_visit_given_phone,
       p_screen_incid_val = pw$p_screen_incid,
       p_onsite_screen = pw$p_onsite_screen,
-      p_extended_screen = pw$p_extended_screen
+      p_extended_screen = pw$p_extended_screen,
+      params = params
     )
   }
 
   pw_hier <- pathway_draws[[hier_label]]
-  cost_inc[, hier_label] <- cost_incidents_vec(
-    n_id = y_inc[, hier_label],
-    n_screen = scr_inc[, hier_label],
-    n_latent = ltbi_inc[, hier_label],
+  cost_inc[, hier_label] <- total_year_cost(
+    inc_sample = 1,
+    id_per_inc = y_inc[, hier_label],
+    screen_per_inc = scr_inc[, hier_label],
+    ltbi_per_inc = ltbi_inc[, hier_label],
     p_onsite_ra = pw_hier$p_onsite_ra,
     p_second_visit_given_phone = pw_hier$p_second_visit_given_phone,
     p_screen_incid_val = pw_hier$p_screen_incid,
     p_onsite_screen = pw_hier$p_onsite_screen,
-    p_extended_screen = pw_hier$p_extended_screen
+    p_extended_screen = pw_hier$p_extended_screen,
+    params = params
   )
 
   # Incidence-weighted Overall (any incident) mixture
@@ -512,6 +435,7 @@ simulate_posterior_predictive <- function(
       b_q_j = draws$b_q[, j],
       b_d_j = draws$b_d[, j],
       pw = pw_j,
+      params = params,
       log_rate_cap = log_rate_cap
     )
 
@@ -535,6 +459,7 @@ simulate_posterior_predictive <- function(
     b_q_j = b_q_hier,
     b_d_j = b_d_hier,
     pw = pw_hier,
+    params = params,
     log_rate_cap = log_rate_cap
   )
 
@@ -645,15 +570,17 @@ simulate_posterior_predictive <- function(
     for (k in seq_len(n_cost_settings)) {
       j <- cost_setting_idx[k]
       pw <- pathway_draws[[k]]
-      exp_cost_inc[, k] <- cost_incidents_vec(
-        n_id = exp_y_inc[, j],
-        n_screen = exp_scr_inc[, j],
-        n_latent = exp_ltbi_inc[, j],
+      exp_cost_inc[, k] <- total_year_cost(
+        inc_sample = 1,
+        id_per_inc = exp_y_inc[, j],
+        screen_per_inc = exp_scr_inc[, j],
+        ltbi_per_inc = exp_ltbi_inc[, j],
         p_onsite_ra = pw$p_onsite_ra,
         p_second_visit_given_phone = pw$p_second_visit_given_phone,
         p_screen_incid_val = pw$p_screen_incid,
         p_onsite_screen = pw$p_onsite_screen,
-        p_extended_screen = pw$p_extended_screen
+        p_extended_screen = pw$p_extended_screen,
+        params = params
       )
       exp_cost_ann[, k] <- draws$srate_inc[, j] * exp_cost_inc[, k]
     }
@@ -667,15 +594,17 @@ simulate_posterior_predictive <- function(
       exp_cost_ann[, seq_len(n_cost_settings), drop = FALSE]
     )
 
-    exp_cost_inc[, hier_label] <- cost_incidents_vec(
-      n_id = exp_y_hier,
-      n_screen = exp_scr_hier,
-      n_latent = exp_ltbi_hier,
+    exp_cost_inc[, hier_label] <- total_year_cost(
+      inc_sample = 1,
+      id_per_inc = exp_y_hier,
+      screen_per_inc = exp_scr_hier,
+      ltbi_per_inc = exp_ltbi_hier,
       p_onsite_ra = pw_hier$p_onsite_ra,
       p_second_visit_given_phone = pw_hier$p_second_visit_given_phone,
       p_screen_incid_val = pw_hier$p_screen_incid,
       p_onsite_screen = pw_hier$p_onsite_screen,
-      p_extended_screen = pw_hier$p_extended_screen
+      p_extended_screen = pw_hier$p_extended_screen,
+      params = params
     )
     exp_cost_ann[, hier_label] <- exp_inc_hier * exp_cost_inc[, hier_label]
 

@@ -4,10 +4,13 @@
 \alias{CFUP}
 \title{Follow-up appointment cost for LTBI-positive contacts}
 \usage{
-CFUP(n_latent)
+CFUP(n_latent, params = default_parameters())
 }
 \arguments{
 \item{n_latent}{Number of contacts testing LTBI positive.}
+
+\item{params}{Named parameter list from \code{\link[=load_parameters]{load_parameters()}} (defaults to
+\code{\link[=default_parameters]{default_parameters()}}).}
 }
 \value{
 Numeric cost (GBP).

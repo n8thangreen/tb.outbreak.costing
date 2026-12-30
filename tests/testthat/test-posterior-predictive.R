@@ -57,7 +57,7 @@ make_synthetic_olre_draws <- function(
   out
 }
 
-test_that("cost_incidents_vec matches scalar total_year_cost across all pathway branches", {
+test_that("native vectorized total_year_cost matches scalar calls across all pathway branches", {
   n_id <- c(0, 10, 25, 26, 60, 150, 40)
   n_scr <- c(0, 8, 25, 26, 48, 120, 30)
   n_ltbi <- c(0, 0, 1, 2, 3, 8, 1)
@@ -68,10 +68,11 @@ test_that("cost_incidents_vec matches scalar total_year_cost across all pathway 
   p_os <- c(0.97, 0.40, 0.70, 0.00, 1.00, 0.97, 0.50)
   p_ex <- c(0.23, 0.00, 0.15, 0.25, 0.30, 0.20, 0.00)
 
-  vec_cost <- cost_incidents_vec(
-    n_id = n_id,
-    n_screen = n_scr,
-    n_latent = n_ltbi,
+  vec_cost <- total_year_cost(
+    inc_sample = 1,
+    id_per_inc = n_id,
+    screen_per_inc = n_scr,
+    ltbi_per_inc = n_ltbi,
     p_onsite_ra = p_ra,
     p_second_visit_given_phone = p_2v,
     p_screen_incid_val = p_sc,

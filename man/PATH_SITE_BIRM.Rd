@@ -9,10 +9,11 @@ PATH_SITE_BIRM(
   n_screen,
   n_latent,
   phleb_thresh = 25,
-  p_onsite_ra = get_param("p_onsite_ra"),
-  p_second_visit_given_phone = get_param("p_second_visit_given_phone"),
-  p_extended_screen = get_param("p_extended_screen"),
-  ext_round_share = get_param("p_ext_round_share")
+  p_onsite_ra = params$p_onsite_ra,
+  p_second_visit_given_phone = params$p_second_visit_given_phone,
+  p_extended_screen = params$p_extended_screen,
+  ext_round_share = params$p_ext_round_share,
+  params = default_parameters()
 )
 }
 \arguments{
@@ -34,7 +35,11 @@ assessment following a phone assessment (must be \verb{<= p_onsite_ra}).}
 an Extended Screening round via clinic invite.}
 
 \item{ext_round_share}{Share of incident contacts screened via clinic invite
-in Round 2 when extended screening occurs (defaults to \code{p_ext_round_share}).}
+in Round 2 when extended screening occurs (defaults to
+\code{params$p_ext_round_share}).}
+
+\item{params}{Named parameter list from \code{\link[=load_parameters]{load_parameters()}} (defaults to
+\code{\link[=default_parameters]{default_parameters()}}).}
 }
 \value{
 Numeric cost (GBP).

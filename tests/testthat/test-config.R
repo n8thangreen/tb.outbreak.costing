@@ -1,15 +1,25 @@
 # tests/testthat/test-config.R
 
-test_that("load_parameters loads modular CSVs and derives hourly salaries", {
-  e <- new.env(parent = emptyenv())
-  nms <- load_parameters(envir = e)
+test_that("load_parameters returns a named list with derived hourly salaries", {
+  params <- load_parameters()
 
-  expect_true(all(c("c_blood", "c_nurse_7_outside_yr", "c_nurse_7_outside_hr", "d_actual_hrs") %in% nms))
+  expect_type(params, "list")
+  expect_true(all(
+    c(
+      "c_blood",
+      "c_nurse_7_outside_yr",
+      "c_nurse_7_outside_hr",
+      "d_actual_hrs",
+      "c_inc_meet_BIRM",
+      "c_meeting_review_BIRM"
+    ) %in%
+      names(params)
+  ))
   expect_equal(
-    get("c_nurse_7_outside_hr", envir = e),
-    get("c_nurse_7_outside_yr", envir = e) / get("d_actual_hrs", envir = e)
+    params$c_nurse_7_outside_hr,
+    params$c_nurse_7_outside_yr / params$d_actual_hrs
   )
-  expect_equal(get("c_blood", envir = e), 36)
+  expect_equal(params$c_blood, 36)
 })
 
 test_that("drop-in costs_file and salaries_file overrides work cleanly", {
@@ -31,14 +41,13 @@ test_that("drop-in costs_file and salaries_file overrides work cleanly", {
   sal_df$value[sal_df$parameter == "c_nurse_7_outside_yr"] <- 50000
   utils::write.csv(sal_df, tmp_sal, row.names = FALSE)
 
-  e <- new.env(parent = emptyenv())
-  load_parameters(envir = e, costs_file = tmp_costs, salaries_file = tmp_sal)
+  params <- load_parameters(costs_file = tmp_costs, salaries_file = tmp_sal)
 
-  expect_equal(get("c_blood", envir = e), 50)
-  expect_equal(get("c_nurse_7_outside_yr", envir = e), 50000)
+  expect_equal(params$c_blood, 50)
+  expect_equal(params$c_nurse_7_outside_yr, 50000)
   expect_equal(
-    get("c_nurse_7_outside_hr", envir = e),
-    50000 / get("d_actual_hrs", envir = e)
+    params$c_nurse_7_outside_hr,
+    50000 / params$d_actual_hrs
   )
 })
 
@@ -50,12 +59,15 @@ test_that("get_parameters_table returns combined metadata across categories", {
   expect_true(all(c("parameter", "value", "unit", "year", "source", "description") %in% names(tab)))
 })
 
-test_that("global environment override affects costing calculations cleanly", {
-  base_cost <- total_year_cost(1, 20, 15, 2)
+test_that("passing modified params list affects costing calculations without side effects", {
+  base_params <- default_parameters()
+  base_cost <- total_year_cost(1, 20, 15, 2, params = base_params)
 
-  assign("c_blood", 100, envir = .GlobalEnv)
-  on.exit(rm("c_blood", envir = .GlobalEnv), add = TRUE)
+  mod_params <- base_params
+  mod_params$c_blood <- 100
+  override_cost <- total_year_cost(1, 20, 15, 2, params = mod_params)
 
-  override_cost <- total_year_cost(1, 20, 15, 2)
   expect_gt(override_cost, base_cost)
+  # Default parameters remain completely unmodified
+  expect_equal(default_parameters()$c_blood, 36)
 })

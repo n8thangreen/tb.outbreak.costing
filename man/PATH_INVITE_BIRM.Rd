@@ -8,9 +8,10 @@ PATH_INVITE_BIRM(
   n_id,
   n_screen,
   n_latent,
-  p_onsite_ra = get_param("p_onsite_ra"),
-  p_second_visit_given_phone = get_param("p_second_visit_given_phone"),
-  p_extended_screen = get_param("p_extended_screen")
+  p_onsite_ra = params$p_onsite_ra,
+  p_second_visit_given_phone = params$p_second_visit_given_phone,
+  p_extended_screen = params$p_extended_screen,
+  params = default_parameters()
 )
 }
 \arguments{
@@ -27,6 +28,9 @@ assessment following a phone assessment (must be \verb{<= p_onsite_ra}).}
 
 \item{p_extended_screen}{Probability that an Outcome Review Meeting triggers
 an Extended Screening round via clinic invite.}
+
+\item{params}{Named parameter list from \code{\link[=load_parameters]{load_parameters()}} (defaults to
+\code{\link[=default_parameters]{default_parameters()}}).}
 }
 \value{
 Numeric cost (GBP).

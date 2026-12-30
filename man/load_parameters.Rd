@@ -3,25 +3,21 @@
 \name{load_parameters}
 \alias{load_parameters}
 \alias{load_parameter}
-\title{Load costing, salary, and operational parameters from CSV files}
+\title{Load costing, salary, and operational parameters as a named list}
 \usage{
 load_parameters(
-  envir = pkg_env,
   costs_file = NULL,
   salaries_file = NULL,
   operational_file = NULL
 )
 
 load_parameter(
-  envir = pkg_env,
   costs_file = NULL,
   salaries_file = NULL,
   operational_file = NULL
 )
 }
 \arguments{
-\item{envir}{Environment to populate with parameters (defaults to \link{pkg_env}).}
-
 \item{costs_file}{Optional path to a drop-in unit costs CSV file
 (default: \code{inst/extdata/costs.csv}).}
 
@@ -32,12 +28,18 @@ file (default: \code{inst/extdata/salaries.csv}).}
 CSV file (default: \code{inst/extdata/operational_params.csv}).}
 }
 \value{
-Character vector of loaded parameter names.
+A named list of costing, salary, and operational parameters.
 }
 \description{
-Loads parameters from three modular CSV files (\code{operational_params.csv},
-\code{salaries.csv}, and \code{costs.csv}) so that updated unit costs or NHS salaries
-can be dropped in independently without editing operational constants or
-formulas. Hourly salary parameters (\verb{*_outside_hr}) are automatically
-derived from annual salaries (\verb{*_outside_yr / d_actual_hrs}).
+Reads parameters from three modular CSV files (\code{operational_params.csv},
+\code{salaries.csv}, and \code{costs.csv}) so updated unit costs or NHS salaries can
+be dropped in independently without editing R code. Automatically derives
+hourly salary rates (\verb{*_outside_hr = *_outside_yr / d_actual_hrs}) and
+default derived meeting/pathway values (\code{c_inc_meet_BIRM},
+\code{c_meeting_review_BIRM}, \code{p_invite}, \code{odds_advise}).
+}
+\examples{
+params <- load_parameters()
+params$c_blood
+params$c_nurse_7_outside_hr
 }
