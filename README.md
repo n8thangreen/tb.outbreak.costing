@@ -64,9 +64,8 @@ To inspect active parameters, load drop-in CSVs, or run point-value / PSA pathwa
 # View all current parameters with units and source years
 get_parameters_table()
 
-# Load custom drop-in unit costs / NHS salaries for a new price year
-load_parameters(
-  envir = pkg_env,
+# Load custom drop-in unit costs / NHS salaries into a plain parameter list
+params_2026 <- load_parameters(
   costs_file = "path/to/costs_2026.csv",
   salaries_file = "path/to/salaries_2026.csv"
 )
@@ -76,8 +75,9 @@ load_pathway_probs()
 get_pathway_means("Education")
 sample_pathway_probs("Other", n = 1000, seed = 42)
 
-# Point-value costing using a setting's elicited pathway means
+# Point-value or vectorised costing using default or custom params
 total_year_cost(1, 50, 40, 2, setting = "Commercial")
+total_year_cost(1, 50, 40, 2, setting = "Commercial", params = params_2026)
 
 # Out-of-sample posterior predictive simulation (single outbreak & compound annual)
 fit_stan <- readRDS("output_data/stan_fit.rds")
