@@ -4,7 +4,19 @@
 \alias{total_year_cost}
 \title{Total TB incident contact investigation cost}
 \usage{
-total_year_cost(inc_sample, id_per_inc, screen_per_inc, ltbi_per_inc)
+total_year_cost(
+  inc_sample,
+  id_per_inc,
+  screen_per_inc,
+  ltbi_per_inc,
+  p_onsite_ra = NULL,
+  p_second_visit_given_phone = NULL,
+  p_screen_incid_val = NULL,
+  p_onsite_screen = NULL,
+  p_extended_screen = NULL,
+  ext_round_share = NULL,
+  setting = NULL
+)
 }
 \arguments{
 \item{inc_sample}{Number of incidents.}
@@ -14,15 +26,44 @@ total_year_cost(inc_sample, id_per_inc, screen_per_inc, ltbi_per_inc)
 \item{screen_per_inc}{Number of contacts screened per incident.}
 
 \item{ltbi_per_inc}{Number of contacts testing LTBI positive per incident.}
+
+\item{p_onsite_ra}{Optional marginal probability of on-site RA.}
+
+\item{p_second_visit_given_phone}{Optional conditional probability of
+on-site RA after phone RA (\verb{<= p_onsite_ra}).}
+
+\item{p_screen_incid_val}{Optional probability that an incident leads to
+screening (\code{P(Screen | Incident)}).}
+
+\item{p_onsite_screen}{Optional probability that initial screening is
+conducted on-site (\verb{P(Onsite Screen | Screen)}).}
+
+\item{p_extended_screen}{Optional probability that an outcome review meeting
+triggers extended clinic-invite screening (\verb{P(Extended Screen | Review)}).}
+
+\item{ext_round_share}{Optional share of incident contacts screened in
+Round 2 when extended screening occurs (defaults to \code{p_ext_round_share}).}
+
+\item{setting}{Optional setting name (\code{"Education"}, \code{"Commercial"},
+\code{"Factory/workplace"}, or \code{"Other"}). When supplied, any pathway
+probability argument left \code{NULL} automatically uses that setting's
+elicited mean from \code{\link[=get_pathway_means]{get_pathway_means()}}.}
 }
 \value{
 Numeric total cost (GBP).
 }
 \description{
-Main overall costing function combining weighted invite vs. on-site
-screening costs and the expected inform-and-advise pathway cost across
-\code{inc_sample} incidents.
+Main overall costing function combining weighted clinic-invite vs. on-site
+screening costs (including Stage 1–2 Risk Assessment branching and Stage 6
+Extended Screening via clinic invite) and expected inform-and-advise costs
+across \code{inc_sample} screening incidents.
+}
+\details{
+Optional pathway probability arguments allow passing setting-specific
+elicited probabilities or Monte Carlo draws directly; when omitted, package
+defaults (with \code{.GlobalEnv} override support) are used.
 }
 \examples{
 total_year_cost(10, 10, 5, 1)
+total_year_cost(1, 50, 40, 2, setting = "Education")
 }

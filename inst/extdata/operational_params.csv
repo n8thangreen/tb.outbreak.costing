@@ -16,12 +16,16 @@ t_inform,0.5,hours/incident,Fixed information session/prep duration
 t_inform_pp,0.33,hours/person,Information time per identified person
 t_siteRA,2,hours/incident,Site risk assessment duration
 t_phoneRA,1,hours/incident,Phone risk assessment duration
-t_phone_preRA,0.25,hours/incident,Pre-risk assessment phone time
+t_phone_preRA,0.25,hours/incident,Pre-risk assessment phone triage duration
 t_site_screen,7.5,hours/day,Site screening duration per day
 d_site,20,miles,Average distance to site (one-way)
 t_rev_meet,1,hours/incident,Review meeting duration
 t_inc_meet,1,hours/incident,Incident meeting duration
 max_screen,100,people/day,Maximum screened per day on site
 t_enquire,2,hours/incident,Phone line manning duration
-p_site_screen,0.9,proportion,Proportion of site screening events
-p_screen_incid,0.85,probability,Probability screening follows incident meeting
+p_site_screen,0.9,proportion,Default fallback proportion of site screening events
+p_screen_incid,0.85,probability,Default fallback probability screening follows incident meeting
+p_onsite_ra,1,probability,Default fallback marginal probability of on-site risk assessment
+p_second_visit_given_phone,0,probability,Default fallback conditional probability of site visit after phone RA
+p_extended_screen,0,probability,Default fallback probability of extended screening after review meeting
+p_ext_round_share,0.5,proportion,Share of incident contacts invited in Round 2 when extended screening occurs

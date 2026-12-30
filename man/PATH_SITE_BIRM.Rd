@@ -4,7 +4,16 @@
 \alias{PATH_SITE_BIRM}
 \title{On-site screening pathway cost (Birmingham)}
 \usage{
-PATH_SITE_BIRM(n_id, n_screen, n_latent, phleb_thresh = 25)
+PATH_SITE_BIRM(
+  n_id,
+  n_screen,
+  n_latent,
+  phleb_thresh = 25,
+  p_onsite_ra = get_param("p_onsite_ra"),
+  p_second_visit_given_phone = get_param("p_second_visit_given_phone"),
+  p_extended_screen = get_param("p_extended_screen"),
+  ext_round_share = get_param("p_ext_round_share")
+)
 }
 \arguments{
 \item{n_id}{Number of contacts identified.}
@@ -15,11 +24,30 @@ PATH_SITE_BIRM(n_id, n_screen, n_latent, phleb_thresh = 25)
 
 \item{phleb_thresh}{Threshold number screened above which external
 phlebotomy services are used (default: \code{25}).}
+
+\item{p_onsite_ra}{Marginal probability of an on-site risk assessment.}
+
+\item{p_second_visit_given_phone}{Conditional probability of an on-site risk
+assessment following a phone assessment (must be \verb{<= p_onsite_ra}).}
+
+\item{p_extended_screen}{Probability that an Outcome Review Meeting triggers
+an Extended Screening round via clinic invite.}
+
+\item{ext_round_share}{Share of incident contacts screened via clinic invite
+in Round 2 when extended screening occurs (defaults to \code{p_ext_round_share}).}
 }
 \value{
 Numeric cost (GBP).
 }
 \description{
-Computes the total incident cost when screening is conducted on-site,
-switching from TB nurses to external phlebotomy when \code{n_screen > phleb_thresh}.
+Computes the expected incident cost when initial screening is conducted
+on-site, switching from TB nurses to external phlebotomy when the round-1
+screened count exceeds \code{phleb_thresh}.
+}
+\details{
+When Stage 6 Extended Screening occurs (probability \code{p_extended_screen}),
+fraction \code{ext_round_share} of the incident's contacts are routed to a Round 2
+clinic invitation screen (\code{CINVITE_SCREEN}) with a second Outcome Review
+Meeting, while \code{(1 - ext_round_share)} are screened on-site in Round 1.
+IGRA blood tests and LTBI follow-ups are counted once per total person.
 }

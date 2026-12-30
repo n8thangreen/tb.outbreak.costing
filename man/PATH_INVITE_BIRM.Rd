@@ -4,7 +4,14 @@
 \alias{PATH_INVITE_BIRM}
 \title{Invite-to-clinic screening pathway cost (Birmingham)}
 \usage{
-PATH_INVITE_BIRM(n_id, n_screen, n_latent)
+PATH_INVITE_BIRM(
+  n_id,
+  n_screen,
+  n_latent,
+  p_onsite_ra = get_param("p_onsite_ra"),
+  p_second_visit_given_phone = get_param("p_second_visit_given_phone"),
+  p_extended_screen = get_param("p_extended_screen")
+)
 }
 \arguments{
 \item{n_id}{Number of contacts identified.}
@@ -12,12 +19,23 @@ PATH_INVITE_BIRM(n_id, n_screen, n_latent)
 \item{n_screen}{Number of contacts screened.}
 
 \item{n_latent}{Number of contacts testing LTBI positive.}
+
+\item{p_onsite_ra}{Marginal probability of an on-site risk assessment.}
+
+\item{p_second_visit_given_phone}{Conditional probability of an on-site risk
+assessment following a phone assessment (must be \verb{<= p_onsite_ra}).}
+
+\item{p_extended_screen}{Probability that an Outcome Review Meeting triggers
+an Extended Screening round via clinic invite.}
 }
 \value{
 Numeric cost (GBP).
 }
 \description{
-Computes the total incident cost when contacts are invited to clinic
-appointments for screening, including risk assessment, clinic screening,
-follow-up of LTBI-positive individuals, and the review meeting.
+Computes the expected incident cost when initial screening is conducted via
+clinic invitation, including Stage 1–2 Risk Assessment (\code{c_RA_BIRM}),
+clinic screening (\code{CINVITE_SCREEN}), LTBI follow-up (\code{CFUP}), Outcome Review
+Meeting, and optional Stage 6 Extended Screening (2nd review meeting under
+Option A total-split accounting, since clinic invite costs are linear in
+contact counts).
 }
