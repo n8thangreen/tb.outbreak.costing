@@ -41,21 +41,24 @@ Tuberculosis remains an important public health challenge in England. While most
   2. Contacts identified per incident (Poisson log-linear + OLRE)
   3. Contacts screened conditional on identified (Binomial logit + OLRE)
   4. Contacts testing LTBI-positive conditional on screened (Binomial logit + OLRE)
-- **Costing (`R/VBA_converted.R`, `R/config.R`)**: Computes per-incident and annual costs across clinic-invite screening, on-site screening (TB nurse vs. external phlebotomy above `phleb_thresh`), follow-up appointments, risk assessment meetings, and inform-and-advise responses.
+- **Costing (`R/VBA_converted.R`, `R/config.R`, `R/functions.R`)**: Implements the 7-stage TB incident pathway (Stage 1 Phone/On-site Risk Assessment branching, Stage 2 Incident Management Meeting, Stage 3 On-site vs. Clinic-Invite Screening, Stage 4 Post-Screen Activities & LTBI Follow-up, Stage 5 Outcome Review Meeting, Stage 6 Extended Screening via clinic invite, and Inform & Advise responses) parameterized by setting-specific elicited pathway probability Beta distributions (`inst/extdata/pathway_probs.csv`).
+  - `Hospital/clinic/care centre` incidents remain in the epidemiological Stan model and population count tables, but are **excluded from TB Service costing** because hospital outbreaks are led by UKHSA and Infection Prevention & Control (IPC).
+  - Pathway probabilities for `Other` are modeled as an equal-weight linear pool (mixture) of `Education`, `Commercial`, and `Factory/workplace` (with widened concentration on `p_screen_incid`).
 
 ---
 
-### Modular Drop-In Cost & Parameter CSVs
+### Modular Drop-In Cost, Salary & Pathway CSVs
 
-Parameters are separated into three focused CSV files under `inst/extdata/` so updated unit costs or NHS salaries can be dropped in without touching operational parameters or R code:
+Parameters are separated into four focused CSV files under `inst/extdata/` so updated unit costs, NHS salaries, or elicited pathway distributions can be dropped in without editing R code:
 
 | File | Contents |
 |---|---|
 | `inst/extdata/costs.csv` | Unit costs (IGRA blood test, nurse appointment, follow-up, phlebotomy, travel, TST, treatment) with `unit`, `year`, and `source` |
 | `inst/extdata/salaries.csv` | Annual staff salaries (`*_outside_yr`) and employer pension/NI on-cost rates; hourly rates (`*_outside_hr`) are derived automatically from `d_actual_hrs` |
-| `inst/extdata/operational_params.csv` | Working hours, staff activity durations, travel distance, daily screening capacity, and pathway probabilities |
+| `inst/extdata/operational_params.csv` | Working hours, staff activity durations (incl. `t_phone_preRA` and `t_phoneRA`), travel distance, daily screening capacity, `p_ext_round_share`, and fallback pathway defaults |
+| `inst/extdata/pathway_probs.csv` | Setting-specific elicited pathway probabilities (`p_onsite_ra`, `p_second_visit_given_phone`, `p_screen_incid`, `p_onsite_screen`, `p_extended_screen`) with fitted `Beta(alpha, beta)` parameters |
 
-To inspect all active parameters or load updated drop-in CSVs:
+To inspect active parameters, load drop-in CSVs, or run point-value / PSA pathway calculations:
 
 ```r
 # View all current parameters with units and source years
@@ -67,6 +70,14 @@ load_parameters(
   costs_file = "path/to/costs_2026.csv",
   salaries_file = "path/to/salaries_2026.csv"
 )
+
+# Inspect or sample setting-specific elicited pathway probabilities
+load_pathway_probs()
+get_pathway_means("Education")
+sample_pathway_probs("Other", n = 1000, seed = 42)
+
+# Point-value costing using a setting's elicited pathway means
+total_year_cost(1, 50, 40, 2, setting = "Commercial")
 ```
 
 ---
@@ -83,7 +94,7 @@ load_parameters(
 | Folder | Purpose |
 |---|---|
 | `R/` | Core R package costing functions, configuration loader, and plotting helpers |
-| `inst/extdata/` | Modular drop-in CSVs (`costs.csv`, `salaries.csv`, `operational_params.csv`) |
+| `inst/extdata/` | Modular drop-in CSVs (`costs.csv`, `salaries.csv`, `operational_params.csv`, `pathway_probs.csv`) |
 | `inst/stan/` | Unified Stan OLRE model (`olre_tb_intensities.stan`) |
 | `scripts/` | Reproducible Stan fitting, PPC, table, forest plot, PSA costing, and DSA scripts |
 | `tests/` | `testthat` unit test suite |

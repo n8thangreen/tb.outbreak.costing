@@ -6,4 +6,6 @@
 ^output_data$
 ^archive$
 ^data$
+^PLAN\.md$
+^AGENTS\.md$
 ^inst/stan/.*\.(exe|hpp|o)$
