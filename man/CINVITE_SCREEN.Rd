@@ -2,13 +2,19 @@
 % Please edit documentation in R/VBA_converted.R
 \name{CINVITE_SCREEN}
 \alias{CINVITE_SCREEN}
-\title{CINVITE_SCREEN}
+\title{Clinic-invite screening component cost}
 \usage{
 CINVITE_SCREEN(n_id, n_screen)
 }
 \arguments{
-\item{n_id}{number identified}
+\item{n_id}{Number of contacts identified.}
+
+\item{n_screen}{Number of contacts screened.}
+}
+\value{
+Numeric cost (GBP).
 }
 \description{
-CINVITE_SCREEN
+Computes appointment, IGRA blood test, and Band 3 administration costs for
+clinic-invited contact screening.
 }

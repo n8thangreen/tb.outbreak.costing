@@ -9,15 +9,40 @@ export(CSITE_SCREEN_PHLEB)
 export(PATH_INFORM)
 export(PATH_INVITE_BIRM)
 export(PATH_SITE_BIRM)
+export(get_parameters_table)
+export(grid_arrange_shared_legend)
 export(load_parameter)
 export(load_parameters)
 export(pkg_env)
 export(stan_forest_plot)
 export(total_year_cost)
 export(vtotal_year_cost)
-import(dplyr)
-import(ggplot2)
-import(grid)
-import(gridExtra)
-import(purrr)
-import(tidybayes)
+importFrom(dplyr,
+  group_by,
+  mutate,
+  rename,
+  summarise,
+  ungroup
+)
+importFrom(ggplot2,
+  aes,
+  element_blank,
+  element_text,
+  ggplot,
+  ggplotGrob,
+  margin,
+  position_dodge,
+  theme,
+  theme_bw,
+  xlab
+)
+importFrom(grid,
+  grid.draw,
+  grid.newpage,
+  unit,
+  unit.c
+)
+importFrom(gridExtra,arrangeGrob)
+importFrom(rlang,.data)
+importFrom(stats,quantile)
+importFrom(tidybayes,geom_pointinterval)

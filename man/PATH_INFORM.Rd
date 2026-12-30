@@ -2,13 +2,18 @@
 % Please edit documentation in R/VBA_converted.R
 \name{PATH_INFORM}
 \alias{PATH_INFORM}
-\title{PATH_INFORM}
+\title{Inform-and-advise pathway cost}
 \usage{
 PATH_INFORM(n_id)
 }
 \arguments{
-\item{n_id}{number identified}
+\item{n_id}{Number of contacts identified.}
+}
+\value{
+Numeric cost (GBP).
 }
 \description{
-PATH_INFORM
+Computes administration cost for an inform-and-advise incident response
+without screening, combining fixed setup duration (\code{t_inform}) and
+per-contact time (\code{t_inform_pp * n_id}).
 }

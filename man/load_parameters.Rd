@@ -3,15 +3,41 @@
 \name{load_parameters}
 \alias{load_parameters}
 \alias{load_parameter}
-\title{Load parameters from the central CSV file}
+\title{Load costing, salary, and operational parameters from CSV files}
 \usage{
-load_parameters(envir)
+load_parameters(
+  envir = pkg_env,
+  costs_file = NULL,
+  salaries_file = NULL,
+  operational_file = NULL
+)
 
-load_parameter(envir)
+load_parameter(
+  envir = pkg_env,
+  costs_file = NULL,
+  salaries_file = NULL,
+  operational_file = NULL
+)
 }
 \arguments{
-\item{envir}{The environment to load the parameters into}
+\item{envir}{Environment to populate with parameters (defaults to \link{pkg_env}).}
+
+\item{costs_file}{Optional path to a drop-in unit costs CSV file
+(default: \code{inst/extdata/costs.csv}).}
+
+\item{salaries_file}{Optional path to a drop-in salaries and on-costs CSV
+file (default: \code{inst/extdata/salaries.csv}).}
+
+\item{operational_file}{Optional path to a drop-in operational parameters
+CSV file (default: \code{inst/extdata/operational_params.csv}).}
+}
+\value{
+Character vector of loaded parameter names.
 }
 \description{
-Load parameters from the central CSV file
+Loads parameters from three modular CSV files (\code{operational_params.csv},
+\code{salaries.csv}, and \code{costs.csv}) so that updated unit costs or NHS salaries
+can be dropped in independently without editing operational constants or
+formulas. Hourly salary parameters (\verb{*_outside_hr}) are automatically
+derived from annual salaries (\verb{*_outside_yr / d_actual_hrs}).
 }

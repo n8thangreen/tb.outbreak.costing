@@ -1,0 +1,9 @@
+parameter,value,unit,year,source,description
+c_phleb,220,GBP/day,2022,Birmingham TB service,Phlebotomy external service daily cost
+c_apptnurse,85,GBP/appointment,2022,PSSRU / NHS Reference Costs,Nurse clinic screening appointment cost (76 in 2018)
+c_drive,0.50,GBP/mile,2022,NHS Agenda for Change mileage,Travel reimbursement cost per mile
+c_fup_appt,93,GBP/appointment,2022,NHS Reference Costs,Follow-up appointment cost for LTBI positive (59.96*(1.035)^2 in 2016)
+c_blood,36,GBP/test,2022,Birmingham TB service,IGRA blood test unit cost
+c_TST,1.51,GBP/test,2022,NHS / PSSRU inflated,TST skin test unit cost (1.32*(1.035)^4 from 2018)
+c_meeting_weekly,43.58,GBP/meeting,2018,Birmingham TB service,Weekly meeting cost
+c_Tx,0,GBP/patient,2022,Excluded from contact investigation scope,LTBI treatment cost (set to 0 if excluded)

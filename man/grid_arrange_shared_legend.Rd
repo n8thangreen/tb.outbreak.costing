@@ -2,7 +2,7 @@
 % Please edit documentation in R/grid_arrange_shared_legend.R
 \name{grid_arrange_shared_legend}
 \alias{grid_arrange_shared_legend}
-\title{Use single legend}
+\title{Arrange multiple ggplot objects with a single shared legend}
 \usage{
 grid_arrange_shared_legend(
   ...,
@@ -11,6 +11,18 @@ grid_arrange_shared_legend(
   position = c("bottom", "right", "top")
 )
 }
+\arguments{
+\item{...}{\code{ggplot} objects to arrange.}
+
+\item{ncol}{Number of columns in the plot grid.}
+
+\item{nrow}{Number of rows in the plot grid.}
+
+\item{position}{Legend placement: \code{"bottom"}, \code{"right"}, or \code{"top"}.}
+}
+\value{
+Invisibly returns the combined \code{gtable} grob.
+}
 \description{
-from https://cran.r-project.org/web/packages/egg/vignettes/Ecosystem.html
+Adapted from the \code{egg} package vignette.
 }

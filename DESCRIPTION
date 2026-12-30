@@ -1,15 +1,19 @@
 Package: tb.outbreak.costing
-Title: What the Package Does (One Line, Title Case)
-Version: 0.0.0.9000
+Title: Bayesian Costing Model for TB Outbreak Contact Investigations
+Version: 0.1.0
 Authors@R: 
     person(given = "Nathan",
            family = "Green",
            role = c("aut", "cre"),
            email = "n8thangreen@yahoo.co.uk")
-Description: What the package does (one paragraph).
+Description: Implements the health-economic costing model and modular
+    CSV-backed parameter configuration for Bayesian tuberculosis (TB)
+    outbreak contact investigation analyses, based on incident data from
+    the Birmingham and Solihull TB Service.
 License: GPL-3 | file LICENSE
 Encoding: UTF-8
-LazyData: true
+Depends:
+    R (>= 4.1.0)
 Roxygen: list(markdown = TRUE)
 Imports: 
     dplyr,
@@ -17,10 +21,11 @@ Imports:
     grid,
     gridExtra,
     here,
-    purrr,
-    tidybayes
+    rlang,
+    stats,
+    tidybayes,
+    utils
 Suggests: 
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
-Config/roxygen2/version: 8.0.0
-RoxygenNote: 7.3.2
+Config/roxygen2/version: 8.1.0

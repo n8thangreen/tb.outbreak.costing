@@ -1,99 +1,144 @@
-
-#' Forest plot using BUGS output
+#' Forest plot of posterior parameter draws across years and settings
 #'
-#' @import dplyr ggplot2 tidybayes purrr
+#' Creates a point-and-interval forest plot from a 3D posterior array
+#' (`iterations x years x settings`) stored in a legacy BUGS/JAGS object
+#' (`res$BUGSoutput$sims.list[[param]]`) or passed directly as a 3D array.
 #'
-#' @return
+#' @param res A BUGS/JAGS result object containing `BUGSoutput$sims.list`, or a
+#'   3D numeric array of posterior draws (`iterations x years x settings`).
+#' @param param Character name of the parameter in `sims.list` (ignored when
+#'   `res` is already a 3D array).
+#' @param years Optional vector of year labels (defaults to `2013:(2012 + n_yr)`).
+#' @param settings Optional character vector of setting labels.
+#'
+#' @return A `ggplot` object.
+#' @importFrom dplyr rename mutate group_by summarise ungroup
+#' @importFrom ggplot2 ggplot aes position_dodge xlab theme_bw theme
+#'   element_blank element_text margin
+#' @importFrom rlang .data
+#' @importFrom stats quantile
+#' @importFrom tidybayes geom_pointinterval
 #' @export
-#'
-stan_forest_plot <- function(res, param) {
-  
-  sims <- res$BUGSoutput$sims.list[[param]]
-  
-  plot_dat <-
-    as.data.frame.table(sims, responseName = "prob") %>%
-    rename(sim = Var1, Year = Var2, Setting = Var3) %>% 
-    mutate(Year = factor(Year, labels = 2013:2018),
-           Setting = factor(Setting,
-                            labels = c("Commercial","Education","Factory/workplace",
-                                       "Hospital/clinic/care centre","Other"))) %>% 
-    group_by(Year, Setting) %>%
-    summarise(mean = mean(prob),
-              `2.5%` = quantile(prob, 0.025),
-              `97.5%` = quantile(prob, 0.975)) %>% 
-    ungroup()
+stan_forest_plot <- function(
+  res,
+  param = NULL,
+  years = NULL,
+  settings = c(
+    "Commercial",
+    "Education",
+    "Factory/workplace",
+    "Hospital/clinic/care centre",
+    "Other"
+  )
+) {
+  sims <- if (is.list(res) && !is.null(res$BUGSoutput)) {
+    res$BUGSoutput$sims.list[[param]]
+  } else {
+    res
+  }
 
-  
-  plot_dat %>%
-    ggplot(aes(x = mean, #y = event,
-               xmin = `2.5%`, xmax = `97.5%`,
-               colour = Year,
-               shape = Setting,
-               size = 2)) +
-    tidybayes::geom_pointinterval(position = position_dodge(width = 0.8)) +
-    # geom_point(position = position_dodge(width = 0.8),
-    #            aes(x = mean, #y = event,
-    #                colour = `year`,
-    #                shape = `setting`),
-    #            size = 5, inherit.aes = FALSE) +
-    # scale_shape_manual(values = c(3, 4, 15, 17, 19)) +
-    # ylab("") +
-    # xlim(0, 0.8) +
-    xlab("Posterior probability") +
-    theme_bw() +
-    theme(axis.text.y = element_blank(),
-          # axis.ticks.y = element_blank(),
-          axis.text = element_text(size = 20),
-          strip.text.x = element_text(size = 20),
-          legend.text = element_text(size = 20),
-          legend.title = element_text(size = 20),
-          axis.title.x = element_text(size = 20),
-          axis.text.x = element_text(size = 20),
-          panel.spacing = unit(2, "lines")) +
-          # legend.position = "top") 
-  theme(plot.margin = margin(1,1,1.5,1.2, "cm"))
+  if (is.null(years)) {
+    years <- seq.int(2013L, length.out = dim(sims)[2])
+  }
+
+  plot_dat <- as.data.frame.table(sims, responseName = "prob") |>
+    dplyr::rename(sim = "Var1", Year = "Var2", Setting = "Var3") |>
+    dplyr::mutate(
+      Year = factor(.data$Year, labels = years),
+      Setting = factor(.data$Setting, labels = settings)
+    ) |>
+    dplyr::group_by(.data$Year, .data$Setting) |>
+    dplyr::summarise(
+      mean = mean(.data$prob),
+      lower = stats::quantile(.data$prob, 0.025),
+      upper = stats::quantile(.data$prob, 0.975),
+      .groups = "drop"
+    )
+
+  ggplot2::ggplot(
+    plot_dat,
+    ggplot2::aes(
+      x = .data$mean,
+      xmin = .data$lower,
+      xmax = .data$upper,
+      colour = .data$Year,
+      shape = .data$Setting
+    )
+  ) +
+    tidybayes::geom_pointinterval(
+      position = ggplot2::position_dodge(width = 0.8),
+      size = 2
+    ) +
+    ggplot2::xlab("Posterior probability") +
+    ggplot2::theme_bw() +
+    ggplot2::theme(
+      axis.text.y = ggplot2::element_blank(),
+      axis.text = ggplot2::element_text(size = 20),
+      strip.text.x = ggplot2::element_text(size = 20),
+      legend.text = ggplot2::element_text(size = 20),
+      legend.title = ggplot2::element_text(size = 20),
+      axis.title.x = ggplot2::element_text(size = 20),
+      axis.text.x = ggplot2::element_text(size = 20),
+      panel.spacing = grid::unit(2, "lines"),
+      plot.margin = ggplot2::margin(1, 1, 1.5, 1.2, "cm")
+    )
 }
 
+stan_forest_plot_setting <- function(
+  res,
+  param = NULL,
+  title = "",
+  settings = c(
+    "Commercial",
+    "Education",
+    "Factory/workplace",
+    "Hospital/clinic/care centre",
+    "Other"
+  )
+) {
+  sims <- if (is.list(res) && !is.null(res$BUGSoutput)) {
+    res$BUGSoutput$sims.list[[param]]
+  } else {
+    res
+  }
 
-#
-stan_forest_plot_setting <- function(res, param, title) {
-  
-  sims <- res$BUGSoutput$sims.list[[param]]
-  
-  plot_dat <-
-    as.data.frame.table(sims, responseName = "prob") %>%
-    rename(sim = Var1,
-           Setting = Var2) %>% 
-    mutate(Setting = factor(Setting,
-                            labels = c("Commercial","Education","Factory/workplace",
-                                       "Hospital/clinic/care centre","Other"))) %>% 
-    group_by(Setting) %>%
-    summarise(mean = mean(prob),
-              `2.5%` = quantile(prob, 0.025),
-              `97.5%` = quantile(prob, 0.975)) %>% 
-    ungroup()
-  
-  plot_dat %>%
-    ggplot(aes(x = mean, #y = event,
-               xmin = `2.5%`, xmax = `97.5%`,
-               colour = Setting,
-               size = 2)) +
-    tidybayes::geom_pointinterval(position = position_dodge(width = 0.8)) +
-    # xlab("Posterior probability") +
-    theme_bw() +
-    theme(axis.text.y = element_blank(),
-          # axis.ticks.y = element_blank(),
-          axis.text = element_text(size = 20),
-          strip.text.x = element_text(size = 20),
-          legend.text = element_text(size = 20),
-          legend.title = element_text(size = 20),
-          plot.title = element_text(size = 35),
-          axis.title.x = element_text(size = 20),
-          axis.text.x = element_text(size = 20),
-          panel.spacing = unit(2, "lines")) +
-    # legend.position = "top") 
-    theme(plot.margin = margin(1,1,1.5,1.2, "cm")) +
-    xlab(" ") +
-    ggtitle(title)
+  plot_dat <- as.data.frame.table(sims, responseName = "prob") |>
+    dplyr::rename(sim = "Var1", Setting = "Var2") |>
+    dplyr::mutate(Setting = factor(.data$Setting, labels = settings)) |>
+    dplyr::group_by(.data$Setting) |>
+    dplyr::summarise(
+      mean = mean(.data$prob),
+      lower = stats::quantile(.data$prob, 0.025),
+      upper = stats::quantile(.data$prob, 0.975),
+      .groups = "drop"
+    )
+
+  ggplot2::ggplot(
+    plot_dat,
+    ggplot2::aes(
+      x = .data$mean,
+      xmin = .data$lower,
+      xmax = .data$upper,
+      colour = .data$Setting
+    )
+  ) +
+    tidybayes::geom_pointinterval(
+      position = ggplot2::position_dodge(width = 0.8),
+      size = 2
+    ) +
+    ggplot2::theme_bw() +
+    ggplot2::theme(
+      axis.text.y = ggplot2::element_blank(),
+      axis.text = ggplot2::element_text(size = 20),
+      strip.text.x = ggplot2::element_text(size = 20),
+      legend.text = ggplot2::element_text(size = 20),
+      legend.title = ggplot2::element_text(size = 20),
+      plot.title = ggplot2::element_text(size = 35),
+      axis.title.x = ggplot2::element_text(size = 20),
+      axis.text.x = ggplot2::element_text(size = 20),
+      panel.spacing = grid::unit(2, "lines"),
+      plot.margin = ggplot2::margin(1, 1, 1.5, 1.2, "cm")
+    ) +
+    ggplot2::xlab(" ") +
+    ggplot2::ggtitle(title)
 }
-

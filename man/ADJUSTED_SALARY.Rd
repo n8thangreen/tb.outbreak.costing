@@ -2,17 +2,20 @@
 % Please edit documentation in R/VBA_converted.R
 \name{ADJUSTED_SALARY}
 \alias{ADJUSTED_SALARY}
-\title{ADJUSTED_SALARY}
+\title{Adjusted hourly staff salary including employer on-costs}
 \usage{
 ADJUSTED_SALARY(c_jobtitle_hr, c_jobtitle_yr)
 }
 \arguments{
-\item{c_jobtitle_hr}{hourly}
+\item{c_jobtitle_hr}{Base hourly salary (GBP/hour).}
 
-\item{c_jobtitle_yr}{yearly}
+\item{c_jobtitle_yr}{Base annual salary (GBP/year).}
+}
+\value{
+Numeric adjusted hourly salary (GBP/hour).
 }
 \description{
-per hour
-take into account pension and
-national insurance contributions
+Calculates the effective hourly staff cost by adding employer pension,
+National Insurance, and levy on-costs above the annual NI threshold
+(\code{NI_min}), divided by actual annual working hours (\code{d_actual_hrs}).
 }

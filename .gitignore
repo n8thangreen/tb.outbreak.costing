@@ -4,4 +4,9 @@
 .Ruserdata
 input_data/
 data/
-.Renviron*
+output_data/*.rds
+output_data/*.RData
+.Renviron*
+inst/stan/*.exe
+inst/stan/*.hpp
+inst/stan/*.o

@@ -2,13 +2,21 @@
 % Please edit documentation in R/VBA_converted.R
 \name{CSITE_SCREEN_PHLEB}
 \alias{CSITE_SCREEN_PHLEB}
-\title{CSITE_SCREEN_PHLEB}
+\title{On-site screening component cost using external phlebotomy}
 \usage{
 CSITE_SCREEN_PHLEB(n_id, n_screen)
 }
 \arguments{
-\item{n_id}{number identified}
+\item{n_id}{Number of contacts identified.}
+
+\item{n_screen}{Number of contacts screened.}
+}
+\value{
+Numeric cost (GBP).
 }
 \description{
-CSITE_SCREEN_PHLEB
+Computes staff, administration, IGRA test, phlebotomy, and travel costs for
+on-site screening above the phlebotomy threshold. Note that the initial
+incident meeting cost (\code{c_inc_meet_BIRM}) is accounted for once in
+\code{\link[=PATH_SITE_BIRM]{PATH_SITE_BIRM()}}.
 }

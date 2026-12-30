@@ -2,10 +2,32 @@
 % Please edit documentation in R/stan_forest_plot.R
 \name{stan_forest_plot}
 \alias{stan_forest_plot}
-\title{Forest plot using BUGS output}
+\title{Forest plot of posterior parameter draws across years and settings}
 \usage{
-stan_forest_plot(res, param)
+stan_forest_plot(
+  res,
+  param = NULL,
+  years = NULL,
+  settings = c("Commercial", "Education", "Factory/workplace",
+    "Hospital/clinic/care centre", "Other")
+)
+}
+\arguments{
+\item{res}{A BUGS/JAGS result object containing \code{BUGSoutput$sims.list}, or a
+3D numeric array of posterior draws (\verb{iterations x years x settings}).}
+
+\item{param}{Character name of the parameter in \code{sims.list} (ignored when
+\code{res} is already a 3D array).}
+
+\item{years}{Optional vector of year labels (defaults to \code{2013:(2012 + n_yr)}).}
+
+\item{settings}{Optional character vector of setting labels.}
+}
+\value{
+A \code{ggplot} object.
 }
 \description{
-Forest plot using BUGS output
+Creates a point-and-interval forest plot from a 3D posterior array
+(\verb{iterations x years x settings}) stored in a legacy BUGS/JAGS object
+(\code{res$BUGSoutput$sims.list[[param]]}) or passed directly as a 3D array.
 }

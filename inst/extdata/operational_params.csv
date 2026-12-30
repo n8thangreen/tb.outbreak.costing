@@ -1,0 +1,27 @@
+parameter,value,unit,description
+d_avail,253,days/year,Available working days
+d_pubhol,8,days/year,Public holidays
+d_leave0,27,days/year,Annual leave days (0-5 years service)
+d_leave5,29,days/year,Annual leave days (5-10 years service)
+d_leave10,33,days/year,Annual leave days (10+ years service)
+d_actual,224,days/year,Actual working days
+d_actual_hrs,1815,hours/year,Actual working hours per year used to derive hourly salaries
+days_2018,261,days/year,Working days per year 2018 (legacy reference)
+t_admin_post,0.25,hours/person,Admin time post screening
+t_admin_appt,0.33,hours/person,Admin time per appointment
+t_admin_id,0.25,hours/person,Admin time per identified case
+admin_job,TB Nurse Band 3,role,Admin job role
+t_QandA,2,hours/incident,Q&A session duration
+t_inform,0.5,hours/incident,Fixed information session/prep duration
+t_inform_pp,0.33,hours/person,Information time per identified person
+t_siteRA,2,hours/incident,Site risk assessment duration
+t_phoneRA,1,hours/incident,Phone risk assessment duration
+t_phone_preRA,0.25,hours/incident,Pre-risk assessment phone time
+t_site_screen,7.5,hours/day,Site screening duration per day
+d_site,20,miles,Average distance to site (one-way)
+t_rev_meet,1,hours/incident,Review meeting duration
+t_inc_meet,1,hours/incident,Incident meeting duration
+max_screen,100,people/day,Maximum screened per day on site
+t_enquire,2,hours/incident,Phone line manning duration
+p_site_screen,0.9,proportion,Proportion of site screening events
+p_screen_incid,0.85,probability,Probability screening follows incident meeting

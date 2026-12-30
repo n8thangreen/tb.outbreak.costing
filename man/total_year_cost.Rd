@@ -2,27 +2,27 @@
 % Please edit documentation in R/VBA_converted.R
 \name{total_year_cost}
 \alias{total_year_cost}
-\title{Total cost per year}
+\title{Total TB incident contact investigation cost}
 \usage{
 total_year_cost(inc_sample, id_per_inc, screen_per_inc, ltbi_per_inc)
 }
 \arguments{
-\item{inc_sample}{number of incidents}
+\item{inc_sample}{Number of incidents.}
 
-\item{id_per_inc}{number identified per incident}
+\item{id_per_inc}{Number of contacts identified per incident.}
 
-\item{screen_per_inc}{number screened per incident}
+\item{screen_per_inc}{Number of contacts screened per incident.}
 
-\item{ltbi_per_inc}{number of ltbi per incident}
+\item{ltbi_per_inc}{Number of contacts testing LTBI positive per incident.}
 }
 \value{
-real
+Numeric total cost (GBP).
 }
 \description{
-this is the main overall cost function.
+Main overall costing function combining weighted invite vs. on-site
+screening costs and the expected inform-and-advise pathway cost across
+\code{inc_sample} incidents.
 }
 \examples{
-
-total_year_cost(10,10,5,1)
-
+total_year_cost(10, 10, 5, 1)
 }

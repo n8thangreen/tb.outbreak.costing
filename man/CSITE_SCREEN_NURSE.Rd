@@ -2,13 +2,21 @@
 % Please edit documentation in R/VBA_converted.R
 \name{CSITE_SCREEN_NURSE}
 \alias{CSITE_SCREEN_NURSE}
-\title{CSITE_SCREEN_NURSE}
+\title{On-site screening component cost using TB nurses}
 \usage{
 CSITE_SCREEN_NURSE(n_id, n_screen)
 }
 \arguments{
-\item{n_id}{number identified}
+\item{n_id}{Number of contacts identified.}
+
+\item{n_screen}{Number of contacts screened.}
+}
+\value{
+Numeric cost (GBP).
 }
 \description{
-CSITE_SCREEN_NURSE
+Computes staff, administration, IGRA test, and travel costs for on-site
+screening at or below the phlebotomy threshold. Note that the initial
+incident meeting cost (\code{c_inc_meet_BIRM}) is accounted for once in
+\code{\link[=PATH_SITE_BIRM]{PATH_SITE_BIRM()}}.
 }

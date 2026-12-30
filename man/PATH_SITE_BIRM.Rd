@@ -2,15 +2,24 @@
 % Please edit documentation in R/VBA_converted.R
 \name{PATH_SITE_BIRM}
 \alias{PATH_SITE_BIRM}
-\title{PATH_SITE_BIRM}
+\title{On-site screening pathway cost (Birmingham)}
 \usage{
 PATH_SITE_BIRM(n_id, n_screen, n_latent, phleb_thresh = 25)
 }
 \arguments{
-\item{n_id}{number identified}
+\item{n_id}{Number of contacts identified.}
 
-\item{phleb_thresh}{numbered screened to use external company for taking blood}
+\item{n_screen}{Number of contacts screened.}
+
+\item{n_latent}{Number of contacts testing LTBI positive.}
+
+\item{phleb_thresh}{Threshold number screened above which external
+phlebotomy services are used (default: \code{25}).}
+}
+\value{
+Numeric cost (GBP).
 }
 \description{
-PATH_SITE_BIRM
+Computes the total incident cost when screening is conducted on-site,
+switching from TB nurses to external phlebotomy when \code{n_screen > phleb_thresh}.
 }

@@ -1,2 +1,9 @@
 ^.*\.Rproj$
 ^\.Rproj\.user$
+^scripts$
+^plots$
+^input_data$
+^output_data$
+^archive$
+^data$
+^inst/stan/.*\.(exe|hpp|o)$

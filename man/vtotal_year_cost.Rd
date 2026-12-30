@@ -2,12 +2,23 @@
 % Please edit documentation in R/VBA_converted.R
 \name{vtotal_year_cost}
 \alias{vtotal_year_cost}
-\title{Vectorised costs
-in order to use in mutate()}
+\title{Vectorised total TB incident contact investigation cost}
 \usage{
 vtotal_year_cost(inc_sample, id_per_inc, screen_per_inc, ltbi_per_inc)
 }
+\arguments{
+\item{inc_sample}{Number of incidents.}
+
+\item{id_per_inc}{Number of contacts identified per incident.}
+
+\item{screen_per_inc}{Number of contacts screened per incident.}
+
+\item{ltbi_per_inc}{Number of contacts testing LTBI positive per incident.}
+}
+\value{
+Numeric vector of total costs (GBP).
+}
 \description{
-Vectorised costs
-in order to use in mutate()
+Vectorised wrapper around \code{\link[=total_year_cost]{total_year_cost()}} suitable for use inside
+\code{dplyr::mutate()} or over vectors of posterior draws.
 }

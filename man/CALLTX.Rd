@@ -2,10 +2,16 @@
 % Please edit documentation in R/VBA_converted.R
 \name{CALLTX}
 \alias{CALLTX}
-\title{CALLTX}
+\title{Treatment cost for LTBI-positive contacts}
 \usage{
 CALLTX(n_latent)
 }
+\arguments{
+\item{n_latent}{Number of contacts testing LTBI positive.}
+}
+\value{
+Numeric cost (GBP).
+}
 \description{
-cost of all treatment for ltbi positive
+Computes the total treatment cost across LTBI-positive contacts using \code{c_Tx}.
 }

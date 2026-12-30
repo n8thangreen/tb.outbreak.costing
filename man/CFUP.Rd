@@ -2,10 +2,16 @@
 % Please edit documentation in R/VBA_converted.R
 \name{CFUP}
 \alias{CFUP}
-\title{CFUP}
+\title{Follow-up appointment cost for LTBI-positive contacts}
 \usage{
 CFUP(n_latent)
 }
+\arguments{
+\item{n_latent}{Number of contacts testing LTBI positive.}
+}
+\value{
+Numeric cost (GBP).
+}
 \description{
-cost of follow-up appointments
+Follow-up appointment cost for LTBI-positive contacts
 }

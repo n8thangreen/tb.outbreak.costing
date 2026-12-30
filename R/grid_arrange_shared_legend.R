@@ -1,60 +1,62 @@
-
-#' Use single legend in grid of plots
+#' Arrange multiple ggplot objects with a single shared legend
 #'
-#' from https://cran.r-project.org/web/packages/egg/vignettes/Ecosystem.html
+#' Adapted from the `egg` package vignette.
 #'
-#' @import ggplot2
-#' @import grid
-#' @import gridExtra
+#' @param ... `ggplot` objects to arrange.
+#' @param ncol Number of columns in the plot grid.
+#' @param nrow Number of rows in the plot grid.
+#' @param position Legend placement: `"bottom"`, `"right"`, or `"top"`.
 #'
-grid_arrange_shared_legend <- function(...,
-                                       ncol = length(list(...)),
-                                       nrow = 1,
-                                       position = c("bottom", "right", "top")) {
+#' @return Invisibly returns the combined `gtable` grob.
+#' @importFrom ggplot2 ggplotGrob theme
+#' @importFrom grid unit unit.c grid.newpage grid.draw
+#' @importFrom gridExtra arrangeGrob
+#' @export
+grid_arrange_shared_legend <- function(
+  ...,
+  ncol = length(list(...)),
+  nrow = 1,
+  position = c("bottom", "right", "top")
+) {
   plots <- list(...)
   position <- match.arg(position)
 
-  g <-
-    ggplotGrob(plots[[1]] + theme(legend.position = position))$grobs
+  g <- ggplot2::ggplotGrob(
+    plots[[1]] + ggplot2::theme(legend.position = position)
+  )$grobs
 
-  legend <-
-    g[[which(sapply(g, function(x)
-      x$name) == "guide-box")]]
+  legend <- g[[which(vapply(g, function(x) x$name, character(1)) == "guide-box")]]
 
   lheight <- sum(legend$height)
   lwidth <- sum(legend$width)
 
-  gl <-
-    lapply(plots, function(x)
-      x + theme(legend.position = "none"))
-
+  gl <- lapply(plots, function(x) x + ggplot2::theme(legend.position = "none"))
   gl <- c(gl, ncol = ncol, nrow = nrow)
 
   combined <- switch(
     position,
-    "bottom" = arrangeGrob(
-      do.call(arrangeGrob, gl),
+    "bottom" = gridExtra::arrangeGrob(
+      do.call(gridExtra::arrangeGrob, gl),
       legend,
       ncol = 1,
-      heights = unit.c(unit(1, "npc") - lheight, lheight)
+      heights = grid::unit.c(grid::unit(1, "npc") - lheight, lheight)
     ),
-    "top" = arrangeGrob(
+    "top" = gridExtra::arrangeGrob(
       legend,
-      do.call(arrangeGrob, gl),
+      do.call(gridExtra::arrangeGrob, gl),
       ncol = 1,
-      heights = unit.c(lheight, unit(1, "npc") - lheight)
+      heights = grid::unit.c(lheight, grid::unit(1, "npc") - lheight)
     ),
-    "right" = arrangeGrob(
-      do.call(arrangeGrob, gl),
+    "right" = gridExtra::arrangeGrob(
+      do.call(gridExtra::arrangeGrob, gl),
       legend,
       ncol = 2,
-      widths = unit.c(unit(1, "npc") - lwidth, lwidth)
+      widths = grid::unit.c(grid::unit(1, "npc") - lwidth, lwidth)
     )
   )
 
-  grid.newpage()
-  grid.draw(combined)
+  grid::grid.newpage()
+  grid::grid.draw(combined)
 
   invisible(combined)
 }
-

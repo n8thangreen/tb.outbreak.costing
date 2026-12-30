@@ -1,0 +1,15 @@
+parameter,role,value,unit,year,source,description
+c_TBphys_outside_yr,TB Physician,86449,GBP/year,2018,NHS Pay Scale,TB Physician yearly salary outside London
+c_hpp_outside_yr,Health Protection Practitioner,49218,GBP/year,2022,NHS Agenda for Change,Health Protection Practitioner yearly salary outside London
+c_nurse_3_outside_yr,TB Nurse Band 3,20330,GBP/year,2022,NHS Agenda for Change,Band 3 Nurse yearly salary outside London
+c_nurse_6_outside_yr,TB Nurse Band 6,34172,GBP/year,2022,NHS Agenda for Change,Band 6 Nurse yearly salary outside London
+c_nurse_7_outside_yr,TB Nurse Band 7,42121,GBP/year,2022,NHS Agenda for Change,Band 7 Nurse yearly salary outside London
+c_nurse_lead_outside_yr,Lead TB Nurse,47126,GBP/year,2022,NHS Agenda for Change,Lead Nurse yearly salary outside London
+p_pension18,Employer on-cost,0.2060,proportion,2018,NHS Pension Scheme,Employer pension contribution rate (2018)
+p_pension19,Employer on-cost,0.1430,proportion,2022,NHS Pension Scheme,Employer pension contribution rate (2019/2022)
+p_admin,Employer on-cost,0.0008,proportion,2022,NHS Pension Scheme,Pension scheme administration levy
+p_apprent,Employer on-cost,0.005,proportion,2022,HMRC,Apprenticeship levy rate
+p_NI,Employer on-cost,0.1505,proportion,2022,HMRC,Employer National Insurance rate (0.138 in 2018)
+p_pensionNI,Employer on-cost,0.3498,proportion,2018,Combined on-cost,Combined employer pension + NI + levy rate
+NI_min,Employer on-cost,8632.52,GBP/year,2018,HMRC,National Insurance secondary threshold (annual)
+NI_min_week,Employer on-cost,166.01,GBP/week,2018,HMRC,National Insurance secondary threshold (weekly)

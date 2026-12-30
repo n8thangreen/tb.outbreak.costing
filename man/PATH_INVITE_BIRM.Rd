@@ -2,13 +2,22 @@
 % Please edit documentation in R/VBA_converted.R
 \name{PATH_INVITE_BIRM}
 \alias{PATH_INVITE_BIRM}
-\title{PATH_INVITE_BIRM}
+\title{Invite-to-clinic screening pathway cost (Birmingham)}
 \usage{
 PATH_INVITE_BIRM(n_id, n_screen, n_latent)
 }
 \arguments{
-\item{n_id}{number identified}
+\item{n_id}{Number of contacts identified.}
+
+\item{n_screen}{Number of contacts screened.}
+
+\item{n_latent}{Number of contacts testing LTBI positive.}
+}
+\value{
+Numeric cost (GBP).
 }
 \description{
-PATH_INVITE_BIRM
+Computes the total incident cost when contacts are invited to clinic
+appointments for screening, including risk assessment, clinic screening,
+follow-up of LTBI-positive individuals, and the review meeting.
 }
