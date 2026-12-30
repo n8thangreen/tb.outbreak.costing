@@ -113,7 +113,7 @@ model {
   sigma_obs ~ normal(0, 1);
 
   // Priors: Screening
-  mu_q ~ normal(0.94, 0.3);
+  mu_q ~ normal(0.94, 1.5);
   a_q_raw ~ std_normal();
   b_q_raw ~ std_normal();
   epsilon_q_raw ~ std_normal();
@@ -122,7 +122,7 @@ model {
   sigma_obs_q ~ normal(0, 1);
 
   // Priors: LTBI
-  mu_d ~ normal(-1.49, 0.3);
+  mu_d ~ normal(-1.49, 1.5);
   a_d_raw ~ std_normal();
   b_d_raw ~ std_normal();
   epsilon_d_raw ~ std_normal();

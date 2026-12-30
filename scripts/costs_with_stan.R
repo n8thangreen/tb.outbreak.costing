@@ -50,18 +50,21 @@ SCR_rep_mat <- as.matrix(fit_stan$draws("SCR_rep", format = "draws_matrix"))
 LTBI_rep_mat <- as.matrix(fit_stan$draws("LTBI_rep", format = "draws_matrix"))
 srate_inc_all <- as.matrix(fit_stan$draws("srate_inc", format = "draws_matrix"))
 
-inc_new_all <- as.matrix(fit_stan$draws("inc_new", format = "draws_matrix"))
-Y_new_all <- as.matrix(fit_stan$draws("Y_new", format = "draws_matrix"))
-SCR_new_all <- as.matrix(fit_stan$draws("SCR_new", format = "draws_matrix"))
-LTBI_new_all <- as.matrix(fit_stan$draws("LTBI_new", format = "draws_matrix"))
+# Out-of-sample posterior predictive single-incident and compound annual costs
+# (summing independent simulated incidents per future year rather than
+# multiplying inc_new by a single simulated outbreak size).
+ppv_cost_sim <- simulate_posterior_predictive(
+  fit = fit_stan,
+  stan_data = stan_data,
+  setting_labels = all_setting_labels,
+  cost_setting_idx = cost_setting_idx,
+  pathway_probs = pathway_probs_df,
+  seed = 2026L
+)
 
 n_samples <- nrow(Y_rep_mat)
 
 srate_inc_mat <- srate_inc_all[, cost_setting_idx, drop = FALSE]
-inc_new_mat <- inc_new_all[, cost_setting_idx, drop = FALSE]
-Y_new_mat <- Y_new_all[, cost_setting_idx, drop = FALSE]
-SCR_new_mat <- SCR_new_all[, cost_setting_idx, drop = FALSE]
-LTBI_new_mat <- LTBI_new_all[, cost_setting_idx, drop = FALSE]
 
 srate_id_mat <- matrix(NA_real_, nrow = n_samples, ncol = n_settings)
 pred_n_screen_mat <- matrix(NA_real_, nrow = n_samples, ncol = n_settings)
@@ -169,21 +172,10 @@ for (s in seq_len(n_settings)) {
     cost_per_inc[, s] / pred_n_ltbi_mat[, s],
     NA_real_
   )
-
-  # Out-of-sample posterior predictive single-incident and annual costs
-  pp_cost_per_inc[, s] <- vtotal_year_cost(
-    inc_sample = rep(1, n_samples),
-    id_per_inc = Y_new_mat[, s],
-    screen_per_inc = SCR_new_mat[, s],
-    ltbi_per_inc = LTBI_new_mat[, s],
-    p_onsite_ra = pw$p_onsite_ra,
-    p_second_visit_given_phone = pw$p_second_visit_given_phone,
-    p_screen_incid_val = pw$p_screen_incid,
-    p_onsite_screen = pw$p_onsite_screen,
-    p_extended_screen = pw$p_extended_screen
-  )
-  pp_cost_total[, s] <- inc_new_mat[, s] * pp_cost_per_inc[, s]
 }
+
+pp_cost_per_inc <- ppv_cost_sim$per_incident$cost[, setting_labels, drop = FALSE]
+pp_cost_total <- ppv_cost_sim$annual$cost[, setting_labels, drop = FALSE]
 
 colnames(cost_total) <- setting_labels
 colnames(cost_per_inc) <- setting_labels
@@ -239,7 +231,8 @@ tab_cost_csv <- data.frame(
   pp_id = fmt_mean_cri(cost_pp_id),
   pp_screen = fmt_mean_cri(cost_pp_screen),
   pp_ltbi = fmt_mean_cri(cost_pp_ltbi),
-  pp_pred_per_inc = fmt_mean_cri(pp_cost_per_inc)
+  pp_pred_per_inc = fmt_mean_cri(pp_cost_per_inc),
+  pp_pred_total = fmt_mean_cri(pp_cost_total)
 )
 
 write.csv(

@@ -1,0 +1,15 @@
+"horizon","setting","prob_y_ge50","prob_y_ge100","prob_cost_gt5k","prob_cost_gt10k","prob_cost_gt20k","q90_cost_gbp","q95_cost_gbp","prob_zero_incidents","prob_cost_gt50k","prob_cost_gt100k","prob_cost_gt150k"
+"Single future incident","Commercial",13.4,4.2,13.6,3.7,0.8,5894,8559,NA,NA,NA,NA
+"Single future incident","Education",38.4,17.6,26,8.4,2,9132,12715,NA,NA,NA,NA
+"Single future incident","Factory/workplace",17.1,5.4,12.8,3.1,0.6,5686,7712,NA,NA,NA,NA
+"Single future incident","Hospital/clinic/care centre",13.1,4.3,NA,NA,NA,NA,NA,NA,NA,NA,NA
+"Single future incident","Other",18.4,6.4,14.5,4,0.9,5955,8866,NA,NA,NA,NA
+"Single future incident","Overall (any incident)",23.8,10.2,19.1,5.9,1.3,7126,10834,NA,NA,NA,NA
+"Single future incident","New setting (hierarchical)",21.9,9.6,17.7,6.5,2.1,7365,11677,NA,NA,NA,NA
+"Full future year","Commercial",NA,NA,NA,NA,NA,19627,25994,10.5,0.7,0.1,0
+"Full future year","Education",NA,NA,NA,NA,NA,71914,90928,0.5,25.9,3.8,0.9
+"Full future year","Factory/workplace",NA,NA,NA,NA,NA,33189,41429,1.8,3,0.2,0.1
+"Full future year","Hospital/clinic/care centre",NA,NA,NA,NA,NA,NA,NA,10.3,NA,NA,NA
+"Full future year","Other",NA,NA,NA,NA,NA,30735,40397,3.5,2.5,0.1,0
+"Full future year","Total",NA,NA,NA,NA,NA,132222,163321,0,76.8,24.2,6.4
+"Full future year","New setting (hierarchical)",NA,NA,NA,NA,NA,49109,75637,7.4,9.7,3,1.6
